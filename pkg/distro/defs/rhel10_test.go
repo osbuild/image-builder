@@ -332,7 +332,7 @@ func TestRH10Architecture_ListImageTypes(t *testing.T) {
 
 func TestRH10Rhel10_ListArches(t *testing.T) {
 	arches := rhel10FamilyDistros[0].distro.ListArches()
-	assert.Equal(t, []string{"aarch64", "ppc64le", "s390x", "x86_64"}, arches)
+	assert.Equal(t, []string{"aarch64", "ppc64le", "riscv64", "s390x", "x86_64"}, arches)
 }
 
 func TestRH10Rhel10_GetArch(t *testing.T) {
