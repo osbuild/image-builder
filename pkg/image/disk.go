@@ -46,8 +46,9 @@ type FileConfig struct {
 }
 
 type UKIConfig struct {
-	PackageSet rpmmd.PackageSet
-	Strategy   manifest.UKIStrategy
+	PackageSet  rpmmd.PackageSet
+	Strategy    manifest.UKIStrategy
+	CopyModules bool
 }
 
 type DiskImage struct {
@@ -124,7 +125,10 @@ func (img *DiskImage) InstantiateManifest(m *manifest.Manifest,
 	osPipeline.OSProduct = img.OSProduct
 	osPipeline.OSVersion = img.OSVersion
 	osPipeline.OSNick = img.OSNick
-	osPipeline.KernelSource = uki
+	if img.UKI != nil {
+		osPipeline.KernelSource = uki
+		osPipeline.CopyUKIModules = img.UKI.CopyModules
+	}
 
 	for _, sysext := range img.Sysexts {
 		var depsolveRef manifest.Pipeline

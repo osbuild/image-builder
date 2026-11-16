@@ -57,11 +57,11 @@ func (p *PXETree) serialize() (osbuild.Pipeline, error) {
 	copyStageOptions := &osbuild.CopyStageOptions{
 		Paths: []osbuild.CopyStagePath{
 			{
-				From: fmt.Sprintf("input://%s/boot/vmlinuz-%s", inputName, p.osPipeline.kernelVer),
+				From: fmt.Sprintf("input://%s/boot/vmlinuz-%s", inputName, p.osPipeline.KernelVersion()),
 				To:   "tree:///vmlinuz",
 			},
 			{
-				From: fmt.Sprintf("input://%s/boot/initramfs-%s.img", inputName, p.osPipeline.kernelVer),
+				From: fmt.Sprintf("input://%s/boot/initramfs-%s.img", inputName, p.osPipeline.KernelVersion()),
 				To:   "tree:///initrd.img",
 			},
 			{

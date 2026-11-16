@@ -253,6 +253,8 @@ type OS struct {
 
 	// KernelSource provides the kernel installed in a separate build tree.
 	KernelSource *UKI
+	// CopyUKIModules copies matching modules from KernelSource into the OS tree.
+	CopyUKIModules bool
 
 	OSProduct string
 	OSVersion string
@@ -422,6 +424,9 @@ func (p *OS) getBuildPackages(distro Distro) ([]string, error) {
 		packages = append(packages, p.PartitionTable.GetBuildPackages()...)
 	}
 	packages = append(packages, "rpm")
+	if p.KernelSource != nil && p.CopyUKIModules {
+		packages = append(packages, "coreutils")
+	}
 	if p.OSTreeRef != "" {
 		packages = append(packages, "rpm-ostree")
 	}
@@ -500,6 +505,9 @@ func (p *OS) getOSTreeCommits() []ostree.CommitSpec {
 
 // KernelVersion returns the kernel release resolved during manifest serialization.
 func (p *OS) KernelVersion() string {
+	if p.KernelSource != nil {
+		return p.KernelSource.kernelVer
+	}
 	return p.kernelVer
 }
 
@@ -537,13 +545,6 @@ func (p *OS) serializeStart(inputs Inputs) error {
 	}
 
 	return nil
-}
-
-func (p *OS) kernelVersion() string {
-	if p.KernelSource != nil {
-		return p.KernelSource.kernelVer
-	}
-	return p.kernelVer
 }
 
 func (p *OS) serializeEnd() {
@@ -631,6 +632,14 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 		return osbuild.Pipeline{}, err
 	}
 	pipeline.AddStages(rpmStages...)
+
+	if p.KernelSource != nil && p.CopyUKIModules {
+		kernelVersion := p.KernelVersion()
+		if kernelVersion == "" {
+			return osbuild.Pipeline{}, fmt.Errorf("OS: UKI kernel release is not available")
+		}
+		pipeline.AddStage(osbuild.NewKernelModulesCopyStage(kernelVersion, p.KernelSource.Name()))
+	}
 
 	for idx := range p.OSCustomizations.RPMMacros {
 		pipeline.AddStage(osbuild.NewRPMMacrosStage(&p.OSCustomizations.RPMMacros[idx]))
@@ -870,7 +879,7 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 		// A separate UKI builds its own initramfs.
 		if p.KernelSource == nil && (p.OSCustomizations.Hostonly || p.OSCustomizations.FIPS) {
 			dracutOptions := &osbuild.DracutStageOptions{
-				Kernel: []string{p.kernelVersion()},
+				Kernel: []string{p.KernelVersion()},
 			}
 
 			if p.OSCustomizations.Hostonly {
@@ -904,13 +913,13 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
-			csvfile, err := ukiBootCSVfile(espMountpoint, p.platform.GetArch(), p.kernelVersion(), p.platform.GetUEFIVendor())
+			csvfile, err := ukiBootCSVfile(espMountpoint, p.platform.GetArch(), p.KernelVersion(), p.platform.GetUEFIVendor())
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
 			p.addStagesForAllFilesAndInlineData(&pipeline, []*fsnode.File{csvfile})
 
-			stages, err := maybeAddHMACandDirStage(p.depsolveResult.Transactions.AllPackages(), espMountpoint, p.kernelVersion())
+			stages, err := maybeAddHMACandDirStage(p.depsolveResult.Transactions.AllPackages(), espMountpoint, p.KernelVersion())
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
@@ -1203,13 +1212,13 @@ func grubStage(p *OS, pt *disk.PartitionTable, kernelOptions []string) *osbuild.
 				kernelOptions,
 				p.platform.GetBIOSPlatform(),
 				p.platform.GetUEFIVendor(),
-				osbuild.MakeGrub2MenuEntries(id, p.kernelVersion(), product, hasRescue),
+				osbuild.MakeGrub2MenuEntries(id, p.KernelVersion(), product, hasRescue),
 			),
 		)
 	} else {
 		options := osbuild.NewGrub2StageOptions(pt,
 			strings.Join(kernelOptions, " "),
-			p.kernelVersion(),
+			p.KernelVersion(),
 			p.platform.GetUEFIVendor() != "",
 			p.platform.GetBIOSPlatform(),
 			p.platform.GetUEFIVendor(), false)

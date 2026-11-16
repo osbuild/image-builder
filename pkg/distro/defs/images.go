@@ -852,8 +852,9 @@ func diskImage(t *imageType,
 			return nil, fmt.Errorf("uki_separate requires a kernel selection")
 		}
 		img.UKI = &image.UKIConfig{
-			PackageSet: t.packageSets["uki"],
-			Strategy:   t.ukiStrategy,
+			PackageSet:  t.packageSets["uki"],
+			Strategy:    t.ukiStrategy,
+			CopyModules: t.ukiCopyModules,
 		}
 	}
 

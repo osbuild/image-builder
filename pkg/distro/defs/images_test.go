@@ -29,6 +29,7 @@ func TestDiskImageUKIPackageSetFromYAML(t *testing.T) {
 	var def ImageTypeYAML
 	err = yaml.Unmarshal([]byte(`uki_separate: true
 uki_strategy: kernel-install
+uki_copy_modules: true
 package_sets:
   uki:
     - include: [ukify]
@@ -44,6 +45,7 @@ package_sets:
 	loaded, err := newImageTypeFrom(d, a.(*architecture), def)
 	require.NoError(t, err)
 	assert.True(t, loaded.ukiSeparate)
+	assert.True(t, loaded.ukiCopyModules)
 	assert.Equal(t, manifest.UKIStrategyKernelInstall, loaded.ukiStrategy)
 	it := *im.(*imageType)
 	it.ukiSeparate = loaded.ukiSeparate
@@ -87,6 +89,10 @@ package_sets:
 	chains, err = mf.GetPackageSetChains()
 	require.NoError(t, err)
 	assert.Equal(t, []string{"kernel"}, chains["uki"][0].Include)
+
+	def.UKISeparate = false
+	_, err = newImageTypeFrom(d, a.(*architecture), def)
+	require.ErrorContains(t, err, "uki_copy_modules requires uki_separate")
 }
 
 func TestUKIStrategyValidation(t *testing.T) {

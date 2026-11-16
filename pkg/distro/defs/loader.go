@@ -536,6 +536,8 @@ type ImageTypeYAML struct {
 	UKISeparate bool                        `yaml:"uki_separate,omitempty"`
 	UKIStrategy manifest.UKIStrategy        `yaml:"uki_strategy,omitempty"`
 
+	UKICopyModules bool `yaml:"uki_copy_modules,omitempty"`
+
 	BootISO                 bool `yaml:"boot_iso"`
 	UseLegacyAnacondaConfig bool `yaml:"use_legacy_anaconda_config"`
 

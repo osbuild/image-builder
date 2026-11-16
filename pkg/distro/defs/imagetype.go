@@ -61,6 +61,8 @@ type imageType struct {
 	ukiSeparate bool
 	ukiStrategy manifest.UKIStrategy
 
+	ukiCopyModules bool
+
 	bootISO                 bool
 	useLegacyAnacondaConfig bool
 
@@ -106,6 +108,7 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 		mimeType:                   imgYAML.MimeType,
 		compression:                imgYAML.Compression,
 		bootable:                   imgYAML.Bootable,
+		ukiCopyModules:             imgYAML.UKICopyModules,
 		ukiSeparate:                imgYAML.UKISeparate,
 		ukiStrategy:                imgYAML.UKIStrategy,
 		bootISO:                    imgYAML.BootISO,
@@ -167,6 +170,9 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 
 	if imgYAML.UKISeparate && imgYAML.Image != "disk" {
 		return imageType{}, fmt.Errorf("uki_separate is only supported for disk images")
+	}
+	if imgYAML.UKICopyModules && !imgYAML.UKISeparate {
+		return imageType{}, fmt.Errorf("uki_copy_modules requires uki_separate")
 	}
 	if !imgYAML.UKISeparate && imgYAML.UKIStrategy != "" {
 		return imageType{}, fmt.Errorf("uki_strategy requires uki_separate")
