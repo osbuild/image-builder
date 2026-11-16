@@ -138,7 +138,8 @@ func TestDiskImageUKIPipeline(t *testing.T) {
 			if tc.enabled {
 				img.OSCustomizations.Hostonly = true
 				img.UKI = &image.UKIConfig{
-					PackageSet: rpmmd.PackageSet{Include: []string{"ukify"}, Repositories: []rpmmd.RepoConfig{{Name: "extra"}}},
+					PackageSet:  rpmmd.PackageSet{Include: []string{"ukify"}, Repositories: []rpmmd.RepoConfig{{Name: "extra"}}},
+					CopyModules: true,
 				}
 			}
 			repos := []rpmmd.RepoConfig{{Name: "global"}, {Name: "UKI only", PackageSets: []string{"uki"}}, {Name: "OS only", PackageSets: []string{"os"}}}
@@ -183,6 +184,9 @@ func TestDiskImageUKIPipeline(t *testing.T) {
 			assert.Nil(t, findStageFromOsbuildPipeline(t, osPipeline, "org.osbuild.dracut"))
 			assert.Contains(t, string(data), "https://example.com/ukify")
 			assert.Contains(t, string(data), pkg.Checksum.Value)
+			modulesStage := findStageFromOsbuildPipeline(t, osPipeline, "org.osbuild.kernel-modules.copy")
+			require.NotNil(t, modulesStage)
+			assert.Equal(t, map[string]interface{}{"kernel_version": kernel.EVRA()}, modulesStage["options"])
 			stages, err := json.Marshal(pipeline["stages"])
 			require.NoError(t, err)
 			assert.Contains(t, string(stages), pkg.Checksum.Value)
