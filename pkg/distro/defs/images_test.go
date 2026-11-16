@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/osbuild/blueprint/pkg/blueprint"
 	"github.com/osbuild/image-builder/internal/common"
@@ -15,8 +16,106 @@ import (
 	"github.com/osbuild/image-builder/pkg/customizations/kernelmodules"
 	"github.com/osbuild/image-builder/pkg/distro"
 	"github.com/osbuild/image-builder/pkg/image"
+	"github.com/osbuild/image-builder/pkg/manifest"
 	"github.com/osbuild/image-builder/pkg/rpmmd"
 )
+
+func TestDiskImageUKIPackageSetFromYAML(t *testing.T) {
+	d := DistroFactory("fedora-42").(*distribution)
+	a, err := d.GetArch("x86_64")
+	require.NoError(t, err)
+	im, err := a.GetImageType("ami")
+	require.NoError(t, err)
+	var def ImageTypeYAML
+	err = yaml.Unmarshal([]byte(`uki_separate: true
+uki_strategy: kernel-install
+package_sets:
+  uki:
+    - include: [ukify]
+      conditions:
+        arm:
+          when:
+            arch: aarch64
+          append:
+            include: [arm-only]
+`), &def)
+	require.NoError(t, err)
+	def.Image = "disk"
+	loaded, err := newImageTypeFrom(d, a.(*architecture), def)
+	require.NoError(t, err)
+	assert.True(t, loaded.ukiSeparate)
+	assert.Equal(t, manifest.UKIStrategyKernelInstall, loaded.ukiStrategy)
+	it := *im.(*imageType)
+	it.ukiSeparate = loaded.ukiSeparate
+	it.ukiStrategy = loaded.ukiStrategy
+	it.packageSets["uki"] = loaded.packageSets["uki"]
+	repos := []rpmmd.RepoConfig{{Name: "uki-repo", PackageSets: []string{"uki"}}}
+	mf, _, err := it.Manifest(&blueprint.Blueprint{}, distro.ImageOptions{}, repos, nil)
+	require.NoError(t, err)
+	chains, err := mf.GetPackageSetChains()
+	require.NoError(t, err)
+	require.Len(t, chains["uki"], 1)
+	assert.Equal(t, []string{"ukify", "kernel"}, chains["uki"][0].Include)
+	assert.NotContains(t, chains["os"][0].Include, "kernel")
+	assert.Equal(t, repos, chains["uki"][0].Repositories)
+	it.ukiStrategy = "unknown"
+	invalidMF, _, err := it.Manifest(&blueprint.Blueprint{}, distro.ImageOptions{}, repos, nil)
+	require.NoError(t, err)
+	_, err = invalidMF.GetPackageSetChains()
+	require.ErrorContains(t, err, `unsupported UKI strategy "unknown"`)
+	it.ukiStrategy = manifest.UKIStrategyKernelInstall
+
+	bp := &blueprint.Blueprint{Customizations: &blueprint.Customizations{Kernel: &blueprint.KernelCustomization{Name: "kernel-debug", Version: "7.3"}}}
+	mf, _, err = it.Manifest(bp, distro.ImageOptions{}, repos, nil)
+	require.NoError(t, err)
+	chains, err = mf.GetPackageSetChains()
+	require.NoError(t, err)
+	assert.Contains(t, chains["uki"][0].Include, "kernel-debug-7.3")
+	assert.NotContains(t, chains["os"][0].Include, "kernel-debug-7.3")
+
+	it.ukiSeparate = false
+	mf, _, err = it.Manifest(&blueprint.Blueprint{}, distro.ImageOptions{}, repos, nil)
+	require.NoError(t, err)
+	chains, err = mf.GetPackageSetChains()
+	require.NoError(t, err)
+	assert.NotContains(t, chains, "uki")
+
+	it.ukiSeparate = true
+	delete(it.packageSets, "uki")
+	mf, _, err = it.Manifest(&blueprint.Blueprint{}, distro.ImageOptions{}, repos, nil)
+	require.NoError(t, err)
+	chains, err = mf.GetPackageSetChains()
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kernel"}, chains["uki"][0].Include)
+}
+
+func TestUKIStrategyValidation(t *testing.T) {
+	d := DistroFactory("fedora-42").(*distribution)
+	a, err := d.GetArch("x86_64")
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name     string
+		yaml     string
+		expected string
+	}{
+		{"default", "uki_separate: true", ""},
+		{"explicit", "uki_separate: true\nuki_strategy: kernel-install", ""},
+		{"unknown", "uki_separate: true\nuki_strategy: ukify", `unsupported UKI strategy "ukify"`},
+		{"without separate UKI", "uki_strategy: kernel-install", "uki_strategy requires uki_separate"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var def ImageTypeYAML
+			require.NoError(t, yaml.Unmarshal([]byte(tc.yaml), &def))
+			def.Image = "disk"
+			_, err := newImageTypeFrom(d, a.(*architecture), def)
+			if tc.expected == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, tc.expected)
+			}
+		})
+	}
+}
 
 func TestExpandKernelOptions(t *testing.T) {
 	id := distro.ID{ImageID: "example-image", ImageVersion: "42.1"}

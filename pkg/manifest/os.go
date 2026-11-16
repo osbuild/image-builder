@@ -251,6 +251,9 @@ type OS struct {
 	platform  platform.Platform
 	kernelVer string
 
+	// KernelSource provides the kernel installed in a separate build tree.
+	KernelSource *UKI
+
 	OSProduct string
 	OSVersion string
 	OSNick    string
@@ -285,7 +288,7 @@ func (p *OS) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 		partitionTablePackages = p.PartitionTable.GetBuildPackages()
 	}
 
-	if p.OSCustomizations.KernelName != "" {
+	if p.OSCustomizations.KernelName != "" && p.KernelSource == nil {
 		kernelSpec := p.OSCustomizations.KernelName
 		if p.OSCustomizations.KernelVersion != "" {
 			kernelSpec += "-" + p.OSCustomizations.KernelVersion
@@ -525,7 +528,7 @@ func (p *OS) serializeStart(inputs Inputs) error {
 		p.ostreeParentSpec = &inputs.Commits[0]
 	}
 
-	if p.OSCustomizations.KernelName != "" {
+	if p.OSCustomizations.KernelName != "" && p.KernelSource == nil {
 		kernelPkg, err := p.depsolveResult.Transactions.FindPackage(p.OSCustomizations.KernelName)
 		if err != nil {
 			return fmt.Errorf("OS: %w", err)
@@ -534,6 +537,13 @@ func (p *OS) serializeStart(inputs Inputs) error {
 	}
 
 	return nil
+}
+
+func (p *OS) kernelVersion() string {
+	if p.KernelSource != nil {
+		return p.KernelSource.kernelVer
+	}
+	return p.kernelVer
 }
 
 func (p *OS) serializeEnd() {
@@ -572,6 +582,10 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 		// Disabling dracut for ostree-based systems resolves this issue.
 		// Dracut will be run by rpm-ostree itself while composing the image.
 		// https://github.com/osbuild/image-builder/issues/624
+		baseRPMOptions.DisableDracut = true
+	}
+	if p.KernelSource != nil {
+		// The separate UKI pipeline handles initramfs generation.
 		baseRPMOptions.DisableDracut = true
 	}
 
@@ -848,29 +862,25 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 	}
 
 	if pt := p.PartitionTable; pt != nil {
-		rootUUID, kernelOptions, err := osbuild.GenImageKernelOptions(p.PartitionTable, p.DiskCustomizations.MountConfiguration)
+		rootUUID, kernelOptions, err := p.OSCustomizations.KernelCommandLine(pt, p.DiskCustomizations.MountConfiguration)
 		if err != nil {
 			return osbuild.Pipeline{}, err
 		}
-		kernelOptions = append(kernelOptions, p.OSCustomizations.KernelOptionsAppend...)
 
-		dracutOptions := &osbuild.DracutStageOptions{
-			Kernel: []string{p.kernelVer},
-		}
+		// A separate UKI builds its own initramfs.
+		if p.KernelSource == nil && (p.OSCustomizations.Hostonly || p.OSCustomizations.FIPS) {
+			dracutOptions := &osbuild.DracutStageOptions{
+				Kernel: []string{p.kernelVersion()},
+			}
 
-		if p.OSCustomizations.Hostonly {
-			dracutOptions.EarlyMicrocode = true
-			dracutOptions.Reproducible = true
-		}
+			if p.OSCustomizations.Hostonly {
+				dracutOptions.EarlyMicrocode = true
+				dracutOptions.Reproducible = true
+			}
 
-		if p.OSCustomizations.FIPS {
-			kernelOptions = append(kernelOptions, osbuild.GenFIPSKernelOptions(p.PartitionTable)...)
-			dracutOptions.AddModules = []string{"fips"}
-		}
-
-		// Only regenerate the initramfs if it should be hostonly or we're FIPS enabled
-		// options have been set previously if that's the case
-		if p.OSCustomizations.Hostonly || p.OSCustomizations.FIPS {
+			if p.OSCustomizations.FIPS {
+				dracutOptions.AddModules = []string{"fips"}
+			}
 			pipeline.AddStage(osbuild.NewDracutStage(dracutOptions))
 		}
 
@@ -894,13 +904,13 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
-			csvfile, err := ukiBootCSVfile(espMountpoint, p.platform.GetArch(), p.kernelVer, p.platform.GetUEFIVendor())
+			csvfile, err := ukiBootCSVfile(espMountpoint, p.platform.GetArch(), p.kernelVersion(), p.platform.GetUEFIVendor())
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
 			p.addStagesForAllFilesAndInlineData(&pipeline, []*fsnode.File{csvfile})
 
-			stages, err := maybeAddHMACandDirStage(p.depsolveResult.Transactions.AllPackages(), espMountpoint, p.kernelVer)
+			stages, err := maybeAddHMACandDirStage(p.depsolveResult.Transactions.AllPackages(), espMountpoint, p.kernelVersion())
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
@@ -1114,6 +1124,20 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
+// Generate the kernel command line based on the partition table and mount configuration this can contain
+// things such as the root filesystem/partition UUID, etc.
+func (c *OSCustomizations) KernelCommandLine(pt *disk.PartitionTable, mountConfiguration osbuild.MountConfiguration) (string, []string, error) {
+	rootUUID, options, err := osbuild.GenImageKernelOptions(pt, mountConfiguration)
+	if err != nil {
+		return "", nil, err
+	}
+	options = append(options, c.KernelOptionsAppend...)
+	if c.FIPS {
+		options = append(options, osbuild.GenFIPSKernelOptions(pt)...)
+	}
+	return rootUUID, options, nil
+}
+
 func prependKernelCmdlineStage(pipeline osbuild.Pipeline, rootUUID string, kernelOptions []string) osbuild.Pipeline {
 	kernelStage := osbuild.NewKernelCmdlineStage(osbuild.NewKernelCmdlineStageOptions(rootUUID, strings.Join(kernelOptions, " ")))
 	pipeline.Stages = append([]*osbuild.Stage{kernelStage}, pipeline.Stages...)
@@ -1179,13 +1203,13 @@ func grubStage(p *OS, pt *disk.PartitionTable, kernelOptions []string) *osbuild.
 				kernelOptions,
 				p.platform.GetBIOSPlatform(),
 				p.platform.GetUEFIVendor(),
-				osbuild.MakeGrub2MenuEntries(id, p.kernelVer, product, hasRescue),
+				osbuild.MakeGrub2MenuEntries(id, p.kernelVersion(), product, hasRescue),
 			),
 		)
 	} else {
 		options := osbuild.NewGrub2StageOptions(pt,
 			strings.Join(kernelOptions, " "),
-			p.kernelVer,
+			p.kernelVersion(),
 			p.platform.GetUEFIVendor() != "",
 			p.platform.GetBIOSPlatform(),
 			p.platform.GetUEFIVendor(), false)

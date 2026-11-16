@@ -58,6 +58,8 @@ type imageType struct {
 
 	environment environment.EnvironmentConf
 	bootable    bool
+	ukiSeparate bool
+	ukiStrategy manifest.UKIStrategy
 
 	bootISO                 bool
 	useLegacyAnacondaConfig bool
@@ -104,6 +106,8 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 		mimeType:                   imgYAML.MimeType,
 		compression:                imgYAML.Compression,
 		bootable:                   imgYAML.Bootable,
+		ukiSeparate:                imgYAML.UKISeparate,
+		ukiStrategy:                imgYAML.UKIStrategy,
 		bootISO:                    imgYAML.BootISO,
 		useLegacyAnacondaConfig:    imgYAML.UseLegacyAnacondaConfig,
 		variant:                    imgYAML.Variant,
@@ -161,6 +165,15 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 		it.diskConfig = *diskConfig
 	}
 
+	if imgYAML.UKISeparate && imgYAML.Image != "disk" {
+		return imageType{}, fmt.Errorf("uki_separate is only supported for disk images")
+	}
+	if !imgYAML.UKISeparate && imgYAML.UKIStrategy != "" {
+		return imageType{}, fmt.Errorf("uki_strategy requires uki_separate")
+	}
+	if err := imgYAML.UKIStrategy.Validate(); err != nil {
+		return imageType{}, err
+	}
 	switch imgYAML.Image {
 	case "disk":
 		it.image = diskImage

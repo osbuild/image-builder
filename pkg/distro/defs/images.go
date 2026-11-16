@@ -847,6 +847,15 @@ func diskImage(t *imageType,
 		return nil, err
 	}
 	img.OSCustomizations.PayloadRepos = payloadRepos
+	if t.ukiSeparate {
+		if img.OSCustomizations.KernelName == "" {
+			return nil, fmt.Errorf("uki_separate requires a kernel selection")
+		}
+		img.UKI = &image.UKIConfig{
+			PackageSet: t.packageSets["uki"],
+			Strategy:   t.ukiStrategy,
+		}
+	}
 
 	img.DiskCustomizations, err = diskCustomizations(t)
 	if err != nil {
