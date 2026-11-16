@@ -73,6 +73,9 @@ type KernelInstallEnv struct {
 	// Sets $BOOT_ROOT for kernel-install to override
 	// $KERNEL_INSTALL_BOOT_ROOT, the installation location for boot entries
 	BootRoot string `json:"boot_root,omitempty"`
+
+	// MachineID overrides the machine ID used by kernel-install.
+	MachineID string `json:"machine_id,omitempty"`
 }
 
 type RPMKeys struct {
