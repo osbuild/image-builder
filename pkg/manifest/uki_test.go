@@ -92,6 +92,26 @@ func TestUKIKernelSelectionAndRelease(t *testing.T) {
 	err = os.serializeStart(Inputs{})
 	require.NoError(t, err, "the kernel need not be installed in the OS transaction")
 	t.Cleanup(os.serializeEnd)
+	assert.Equal(t, "7.3.0-65.fc46.aarch64", os.KernelVersion())
+
+	osPipeline, err := os.serialize()
+	require.NoError(t, err)
+	for _, stage := range osPipeline.Stages {
+		assert.NotEqual(t, "org.osbuild.kernel-modules.copy", stage.Type)
+	}
+
+	os.CopyUKIModules = true
+	osPipeline, err = os.serialize()
+	require.NoError(t, err)
+	var moduleCopy *osbuild.Stage
+	for _, stage := range osPipeline.Stages {
+		if stage.Type == "org.osbuild.kernel-modules.copy" {
+			moduleCopy = stage
+			break
+		}
+	}
+	require.NotNil(t, moduleCopy)
+	assert.Equal(t, osbuild.NewKernelModulesCopyStage("7.3.0-65.fc46.aarch64", "uki"), moduleCopy)
 
 	raw := NewRawImage(os.BuildPipeline(), os, DiskCustomizations{PartitioningTool: osbuild.PTSgdisk})
 	pipeline, err := raw.serialize()

@@ -54,7 +54,8 @@ func (s UKIStrategy) Validate() error {
 }
 
 // UKI builds a filesystem tree for producing a unified kernel image in various ways depending
-// on the strategy in use.
+// on the strategy in use. Other pipelines copy things out of this pipeline like the UKI itself
+// or the matching kernel modules and/or firmware.
 type UKI struct {
 	Base
 	PackageSet     rpmmd.PackageSet

@@ -75,7 +75,7 @@ func (p *RawImage) serialize() (osbuild.Pipeline, error) {
 	if len(treeBootFiles) > 0 {
 		treeInputName := "root-tree"
 		bootCopyInputs := osbuild.NewPipelineTreeInputs(treeInputName, p.treePipeline.Name())
-		stage, err := bootFilesCopyStage(treeBootFiles, bootCopyInputs, treeInputName, p.Filename(), pt, p.treePipeline.kernelVersion())
+		stage, err := bootFilesCopyStage(treeBootFiles, bootCopyInputs, treeInputName, p.Filename(), pt, p.treePipeline.KernelVersion())
 		if err != nil {
 			return osbuild.Pipeline{}, err
 		}
@@ -84,7 +84,7 @@ func (p *RawImage) serialize() (osbuild.Pipeline, error) {
 	if len(buildBootFiles) > 0 {
 		buildInputName := "build-tree"
 		buildCopyInputs := osbuild.NewPipelineTreeInputs(buildInputName, p.build.Name())
-		stage, err := bootFilesCopyStage(buildBootFiles, buildCopyInputs, buildInputName, p.Filename(), pt, p.treePipeline.kernelVersion())
+		stage, err := bootFilesCopyStage(buildBootFiles, buildCopyInputs, buildInputName, p.Filename(), pt, p.treePipeline.KernelVersion())
 		if err != nil {
 			return osbuild.Pipeline{}, err
 		}
@@ -98,7 +98,7 @@ func (p *RawImage) serialize() (osbuild.Pipeline, error) {
 	switch p.treePipeline.platform.GetArch() {
 	case arch.ARCH_S390X:
 		loopback := osbuild.NewLoopbackDevice(&osbuild.LoopbackDeviceOptions{Filename: p.Filename()})
-		pipeline.AddStage(osbuild.NewZiplInstStage(osbuild.NewZiplInstStageOptions(p.treePipeline.kernelVersion(), pt), loopback, copyDevices, copyMounts))
+		pipeline.AddStage(osbuild.NewZiplInstStage(osbuild.NewZiplInstStageOptions(p.treePipeline.KernelVersion(), pt), loopback, copyDevices, copyMounts))
 	default:
 		if grubLegacy := p.treePipeline.platform.GetBIOSPlatform(); grubLegacy != "" {
 			pipeline.AddStage(osbuild.NewGrub2InstStage(osbuild.NewGrub2InstStageOption(p.Filename(), pt, grubLegacy)))
