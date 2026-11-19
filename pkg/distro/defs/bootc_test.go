@@ -1041,6 +1041,28 @@ func TestManifestGenerationBlueprintValidation(t *testing.T) {
 	}
 }
 
+func TestManifestGenerationTargetRef(t *testing.T) {
+	options := distro.ImageOptions{
+		Bootc: &distro.BootcImageOptions{
+			TargetRef: "quay.io/example/os:stable",
+		},
+	}
+
+	t.Run("qcow2", func(t *testing.T) {
+		imgType := NewTestBootcImageType(t, "qcow2")
+		_, _, err := imgType.Manifest(nil, options, nil, nil)
+		require.NoError(t, err)
+	})
+
+	for _, name := range []string{"anaconda-iso", "bootc-installer", "generic-iso", "ostree-iso", "pxe-tar-xz"} {
+		t.Run(name, func(t *testing.T) {
+			imgType := NewTestBootcImageType(t, name)
+			_, _, err := imgType.Manifest(nil, options, nil, nil)
+			require.EqualError(t, err, fmt.Sprintf("bootc target ref is not supported for image type %q", name))
+		})
+	}
+}
+
 func TestManifestGenerationBootloaderValidation(t *testing.T) {
 	config := getBootloaderConfig()
 	imageOptions := distro.ImageOptions{}
