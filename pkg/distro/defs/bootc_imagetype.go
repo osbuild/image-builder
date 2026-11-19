@@ -212,6 +212,10 @@ func (t *bootcImageType) Manifest(bp *blueprint.Blueprint, options distro.ImageO
 }
 
 func (t *bootcImageType) manifestWithoutValidation(bp *blueprint.Blueprint, options distro.ImageOptions, seedp *int64) (*manifest.Manifest, []string, error) {
+	if t.Image != "bootc_disk" && options.Bootc != nil && options.Bootc.TargetRef != "" {
+		return nil, nil, fmt.Errorf("bootc target ref is not supported for image type %q", t.Name())
+	}
+
 	seed := distro.SeedFrom(seedp)
 	//nolint:gosec
 	rng := rand.New(rand.NewSource(seed))
@@ -270,6 +274,9 @@ func (t *bootcImageType) manifestForDisk(bp *blueprint.Blueprint, options distro
 	filename := strings.Split(t.Filename(), ".")[0]
 
 	img := image.NewBootcDiskImage(platform, filename, containerSource, buildContainerSource)
+	if options.Bootc != nil {
+		img.TargetRef = options.Bootc.TargetRef
+	}
 	if opts := buildOptions(t); opts != nil {
 		img.BuildOptions = opts
 	}
