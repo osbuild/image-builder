@@ -10,6 +10,7 @@ import (
 	"github.com/osbuild/image-builder/internal/testutil"
 	"github.com/osbuild/image-builder/pkg/arch"
 	testrepos "github.com/osbuild/image-builder/test/data/repositories"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -43,8 +44,8 @@ func TestTaskIntegrationArgs(t *testing.T) {
 		},
 		{
 			args:               []string{"--with-sbom"},
-			expectedFilesInit:  []string{prefix("manifest.json"), prefix("buildroot-build.spdx.json"), prefix("image-os.spdx.json")},
-			expectedFilesBuild: []string{prefix("qcow2")},
+			expectedFilesInit:  []string{prefix("manifest.json"), "sbom.buildroot-build.pb", "sbom.image-os.pb"},
+			expectedFilesBuild: []string{prefix("qcow2"), prefix("buildroot-build.spdx.json"), prefix("image-os.spdx.json")},
 		},
 		{
 			args:               []string{"--with-buildlog"},
@@ -53,13 +54,13 @@ func TestTaskIntegrationArgs(t *testing.T) {
 		},
 		{
 			args:               []string{"--with-sbom", "--with-buildlog"},
-			expectedFilesInit:  []string{prefix("manifest.json"), prefix("buildroot-build.spdx.json"), prefix("image-os.spdx.json")},
-			expectedFilesBuild: []string{prefix("qcow2"), prefix("buildlog")},
+			expectedFilesInit:  []string{prefix("manifest.json"), "sbom.buildroot-build.pb", "sbom.image-os.pb"},
+			expectedFilesBuild: []string{prefix("qcow2"), prefix("buildlog"), prefix("buildroot-build.spdx.json"), prefix("image-os.spdx.json")},
 		},
 		{
 			args:               []string{"--with-sbom", "--with-buildlog", "--with-rpmlist"},
-			expectedFilesInit:  []string{prefix("manifest.json"), prefix("buildroot-build.spdx.json"), prefix("image-os.spdx.json"), prefix("rpmlist.json")},
-			expectedFilesBuild: []string{prefix("qcow2"), prefix("buildlog")},
+			expectedFilesInit:  []string{prefix("manifest.json"), "sbom.buildroot-build.pb", "sbom.image-os.pb", prefix("rpmlist.json")},
+			expectedFilesBuild: []string{prefix("qcow2"), prefix("buildlog"), prefix("buildroot-build.spdx.json"), prefix("image-os.spdx.json")},
 		},
 	} {
 		t.Run(fmt.Sprintf("case%02d", idx), func(t *testing.T) {
@@ -165,4 +166,20 @@ func dirRelative(t *testing.T, dir string) []string {
 	}
 
 	return stripped
+}
+
+func TestTaskInitWithSBOMAndExtra(t *testing.T) {
+	t.Cleanup(main.MockManifestgenDepsolver(fakeDepsolve))
+	t.Cleanup(main.MockManifestgenContainerResolver(fakeContainerResolver))
+	defsDir, repoDir := writeTestDistro(t)
+	dir := t.TempDir()
+	t.Cleanup(main.MockOsArgs([]string{
+		"task", "init", "--distro", "testdistro-1", "--image-type", "container",
+		"--force-defs-dir", defsDir, "--force-repo-dir", repoDir,
+		"--with-sbom", "--with-extra", "sysext:nginx", dir,
+	}))
+	testutil.MockCommand(t, "osbuild", makeFakeOsbuildScript())
+	require.NoError(t, main.Run())
+	assert.FileExists(t, filepath.Join(dir, "sbom.image-os.pb"))
+	assert.FileExists(t, filepath.Join(dir, "sbom.buildroot-build.pb"))
 }
