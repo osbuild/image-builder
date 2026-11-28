@@ -60,7 +60,7 @@ jobs:
       - name: Run unit tests
         # Skip tests that resolve manifests from local container storage.
         # They are tested separately (see gitlab-ci.yml)
-        run: go test -count=1 -race -timeout 20m ./... -test.skip 'TestBlockingResolverLocalManifest|TestResolverLocalManifest|TestGetManifestLocal'
+        run: go test -count=1 -race -timeout 20m ./... -test.skip 'TestBlockingResolverLocalManifest|TestResolverLocalManifest|TestGetManifestLocal|TestResolveFromRemoteIndexPull'
 
       - name: Run depsolver tests with force-dnf to make sure it's not skipped
         run: go test -count=1 -race ./pkg/depsolvednf/... -force-dnf
@@ -117,7 +117,7 @@ jobs:
       - name: Run unit tests
         # Skip tests that resolve manifests from local container storage.
         # They are tested separately (see gitlab-ci.yml)
-        run: go test -count=1 -race -timeout 20m ./... -test.skip 'TestBlockingResolverLocalManifest|TestResolverLocalManifest|TestGetManifestLocal'
+        run: go test -count=1 -race -timeout 20m ./... -test.skip 'TestBlockingResolverLocalManifest|TestResolverLocalManifest|TestGetManifestLocal|TestResolveFromRemoteIndexPull'
 
       - name: Run depsolver tests with force-dnf to make sure it's not skipped
         run: go test -count=1 -race ./pkg/depsolvednf/... -force-dnf
