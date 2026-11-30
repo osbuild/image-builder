@@ -5,29 +5,29 @@ After [installation](./00-installation.md) you probably want to use `image-build
 Let's take a look at the available `x86_64` image types for Fedora 43 and build one of them.
 
 ```console
-$ image-builder list --filter arch:x86_64 --filter distro:fedora-43
-fedora-43 type:container arch:x86_64
-fedora-43 type:iot-commit arch:x86_64
-fedora-43 type:iot-container arch:x86_64
-fedora-43 type:iot-installer arch:x86_64
-fedora-43 type:iot-qcow2 arch:x86_64
-fedora-43 type:iot-raw-xz arch:x86_64
-fedora-43 type:iot-simplified-installer arch:x86_64
-fedora-43 type:minimal-installer arch:x86_64
-fedora-43 type:minimal-raw-xz arch:x86_64
-fedora-43 type:minimal-raw-zst arch:x86_64
-fedora-43 type:server-ami arch:x86_64
-fedora-43 type:server-oci arch:x86_64
-fedora-43 type:server-openstack arch:x86_64
-fedora-43 type:server-ova arch:x86_64
-fedora-43 type:server-qcow2 arch:x86_64
-fedora-43 type:server-vagrant-libvirt arch:x86_64
-fedora-43 type:server-vagrant-virtualbox arch:x86_64
-fedora-43 type:server-vhd arch:x86_64
-fedora-43 type:server-vmdk arch:x86_64
-fedora-43 type:workstation-live-installer arch:x86_64
-fedora-43 type:wsl arch:x86_64
-$ sudo image-builder build --distro fedora-43 server-qcow2
+$ image-builder list --filter arch:x86_64 --filter distro:fedora-45
+fedora-45 type:container arch:x86_64
+fedora-45 type:iot-commit arch:x86_64
+fedora-45 type:iot-container arch:x86_64
+fedora-45 type:iot-installer arch:x86_64
+fedora-45 type:iot-qcow2 arch:x86_64
+fedora-45 type:iot-raw-xz arch:x86_64
+fedora-45 type:iot-simplified-installer arch:x86_64
+fedora-45 type:minimal-installer arch:x86_64
+fedora-45 type:minimal-raw-xz arch:x86_64
+fedora-45 type:minimal-raw-zst arch:x86_64
+fedora-45 type:server-ami arch:x86_64
+fedora-45 type:server-oci arch:x86_64
+fedora-45 type:server-openstack arch:x86_64
+fedora-45 type:server-ova arch:x86_64
+fedora-45 type:server-qcow2 arch:x86_64
+fedora-45 type:server-vagrant-libvirt arch:x86_64
+fedora-45 type:server-vagrant-virtualbox arch:x86_64
+fedora-45 type:server-vhd arch:x86_64
+fedora-45 type:server-vmdk arch:x86_64
+fedora-45 type:workstation-live-installer arch:x86_64
+fedora-45 type:wsl arch:x86_64
+$ sudo image-builder build --distro fedora-45 server-qcow2
 # ...
 ```
 
@@ -68,7 +68,7 @@ $ image-builder list --format=json | jq '.[0]'
 To filter on a given distribution, one can use `--filter` with the `distro:` prefix:
 
 ```console
-$ image-builder list --filter distro:fedora-43
+$ image-builder list --filter distro:fedora-45
 # ... long list ...
 ```
 
@@ -95,7 +95,7 @@ $ image-builder list --filter arch:aarch64
 Filters can be combined to narrow the list further.
 
 ```console
-$ image-builder list --filter type:qcow2 --filter distro:fedora-43
+$ image-builder list --filter type:qcow2 --filter distro:fedora-45
 # ... list ...
 ```
 
@@ -104,7 +104,7 @@ $ image-builder list --filter type:qcow2 --filter distro:fedora-43
 The `build` command builds images of a given [image type](./10-faq.md#image-types), for example:
 
 ```console
-$ sudo image-builder build --distro fedora-43 minimal-raw-xz
+$ sudo image-builder build --distro fedora-45 minimal-raw-xz
 # ... progress ...
 ```
 
@@ -119,21 +119,21 @@ $ sudo image-builder build --distro centos-10 qcow2
 
 ### Output location
 
-By default `build` places output into a directory named after the build, using the pattern `<distro>-<type>-<arch>` (e.g. `fedora-43-server-qcow2-x86_64/`). The `--output-dir` flag overrides this directory. The directory is created automatically if it does not exist, including any parent directories:
+By default `build` places output into a directory named after the build, using the pattern `<distro>-<type>-<arch>` (e.g. `fedora-45-server-qcow2-x86_64/`). The `--output-dir` flag overrides this directory. The directory is created automatically if it does not exist, including any parent directories:
 
 ```console
-$ sudo image-builder build --output-dir builds/fedora/my-build --distro fedora-43 server-qcow2
+$ sudo image-builder build --output-dir builds/fedora/my-build --distro fedora-45 server-qcow2
 # ...
 $ ls builds/fedora/my-build/
-fedora-43-server-qcow2-x86_64.qcow2
+fedora-45-server-qcow2-x86_64.qcow2
 ```
 
 Files within the output directory use the same `<distro>-<type>-<arch>` pattern as their basename. The `--output-name` flag overrides this basename. If the value includes the image extension (e.g. `.qcow2`) it is stripped automatically.
 
 ```console
-$ sudo image-builder build --output-name my-image --distro fedora-43 server-qcow2
+$ sudo image-builder build --output-name my-image --distro fedora-45 server-qcow2
 # ...
-$ ls fedora-43-server-qcow2-x86_64/
+$ ls fedora-45-server-qcow2-x86_64/
 my-image.qcow2
 ```
 
@@ -141,7 +141,7 @@ Both `--output-dir` and `--output-name` support Go template variables. The defau
 
 | Variable | Description | Example value |
 |---|---|---|
-| `{{.Distribution.Identifier}}` | Full distribution identifier | `fedora-43` |
+| `{{.Distribution.Identifier}}` | Full distribution identifier | `fedora-45` |
 | `{{.Distribution.Name}}` | Distribution name | `fedora` |
 | `{{.Distribution.MajorVersion}}` | Major version number | `43` |
 | `{{.Distribution.MinorVersion}}` | Minor version number | `0` |
@@ -149,10 +149,10 @@ Both `--output-dir` and `--output-name` support Go template variables. The defau
 | `{{.Architecture}}` | Target architecture | `x86_64` |
 
 ```console
-$ sudo image-builder build --output-name="{{.Distribution.Identifier}}-foo-{{.Architecture}}" --distro fedora-43 server-qcow2
+$ sudo image-builder build --output-name="{{.Distribution.Identifier}}-foo-{{.Architecture}}" --distro fedora-45 server-qcow2
 # ...
-$ ls fedora-43-server-qcow2-x86_64/
-fedora-43-foo-x86_64.qcow2
+$ ls fedora-45-server-qcow2-x86_64/
+fedora-45-foo-x86_64.qcow2
 ```
 
 ### Additional Build Outputs
@@ -164,32 +164,32 @@ By default `build` writes only the image artifact to the output directory. Addit
 `--with-manifest` places the osbuild manifest used for the build alongside the image. The manifest is written as `<basename>.osbuild-manifest.json`.
 
 ```console
-$ sudo image-builder build --with-manifest --distro fedora-43 server-qcow2
+$ sudo image-builder build --with-manifest --distro fedora-45 server-qcow2
 # ...
 $ ls *.osbuild-manifest.json
-fedora-43-server-qcow2-x86_64.osbuild-manifest.json
+fedora-45-server-qcow2-x86_64.osbuild-manifest.json
 ```
 
 `--with-sbom` places an [SPDX](https://spdx.dev/) Software Bill of Materials document alongside the image.
 
 ```console
-$ sudo image-builder build --with-sbom --distro fedora-43 server-qcow2
+$ sudo image-builder build --with-sbom --distro fedora-45 server-qcow2
 # ...
 ```
 
 `--with-buildlog` writes the full osbuild build log to `<basename>.buildlog` in the output directory. This can be useful for debugging failed or unexpected builds.
 
 ```console
-$ sudo image-builder build --with-buildlog --distro fedora-43 server-qcow2
+$ sudo image-builder build --with-buildlog --distro fedora-45 server-qcow2
 # ...
 $ ls *.buildlog
-fedora-43-server-qcow2-x86_64.buildlog
+fedora-45-server-qcow2-x86_64.buildlog
 ```
 
 `--with-metrics` prints timing information for each build stage at the end of the build, sorted by duration. This is useful for identifying which stages take the most time.
 
 ```console
-$ sudo image-builder build --with-metrics --distro fedora-43 server-qcow2
+$ sudo image-builder build --with-metrics --distro fedora-45 server-qcow2
 # ...
 Metrics:
 	os: org.osbuild.rpm: 30s
@@ -212,9 +212,9 @@ Image types that are ostree-based always need to be passed the `--ostree-url` an
 
 ```console
 $ sudo image-builder build iot-raw-xz
-No distro name specified, selecting "fedora-43" based on host, use --distro to override
+No distro name specified, selecting "fedora-45" based on host, use --distro to override
 [|] Manifest generation step
-Message: Building manifest for fedora-43-iot-raw-xz
+Message: Building manifest for fedora-45-iot-raw-xz
 error: options validation failed for image type "iot-raw-xz": ostree.url: required
 $
 ```
@@ -307,7 +307,7 @@ When passed `--arch` `image-builder` will try to build for a different architect
 Cross-architecture builds are much slower than building on native hardware. However, if no native hardware is available they might be an acceptable compromise.
 
 ```console
-$ sudo image-builder build --distro fedora-43 --arch s390x server-qcow2
+$ sudo image-builder build --distro fedora-45 --arch s390x server-qcow2
 WARNING: using experimental cross-architecture building to build "s390x"
 # ... progress ...
 ```
@@ -317,7 +317,7 @@ WARNING: using experimental cross-architecture building to build "s390x"
 Some values in a build are derived randomly (e.g. partition UUIDs). The `--seed` flag pins the random number generator to a fixed integer value, making builds more reproducible.
 
 ```console
-$ sudo image-builder build --seed 42 --distro fedora-43 server-qcow2
+$ sudo image-builder build --seed 42 --distro fedora-45 server-qcow2
 # ...
 ```
 
@@ -326,7 +326,7 @@ $ sudo image-builder build --seed 42 --distro fedora-43 server-qcow2
 The `build` command supports all [`upload` flags](#image-builder-upload) directly, allowing you to build and upload in a single step. The target cloud is defined by the image type (e.g. `server-ami` uploads to AWS).
 
 ```console
-$ sudo image-builder build --distro fedora-43 --aws-region us-east-1 --aws-bucket my-bucket --aws-ami-name my-image server-ami
+$ sudo image-builder build --distro fedora-45 --aws-region us-east-1 --aws-bucket my-bucket --aws-ami-name my-image server-ami
 # ...
 ```
 
@@ -337,7 +337,7 @@ The `describe` command outputs structured information about an image without bui
 ```console
 $ image-builder describe minimal-raw-xz
 @WARNING - the output format is not stable yet and may change
-distro: fedora-43
+distro: fedora-45
 type: minimal-raw-zst
 arch: x86_64
 os_version: "43"
@@ -390,7 +390,7 @@ packages:
 By default the `describe` command uses the same distribution and version as the host system, you can pass another distribution and version with the `--distro` argument:
 
 ```console
-$ image-builder describe --distro fedora-43 minimal-raw-xz
+$ image-builder describe --distro fedora-45 minimal-raw-xz
 # ... output ...
 ```
 
@@ -406,7 +406,7 @@ $ image-builder describe --arch aarch64 minimal-raw-xz
 The `upload` command uploads a previously built image to a cloud provider. The `--to` flag selects the target cloud. When using `build`, upload flags can be passed directly and the upload happens automatically after the build completes.
 
 ```console
-$ image-builder upload --to aws --aws-region us-east-1 --aws-bucket my-bucket --aws-ami-name my-image fedora-43-generic-ami-x86_64/fedora-43-generic-ami-x86_64.raw
+$ image-builder upload --to aws --aws-region us-east-1 --aws-bucket my-bucket --aws-ami-name my-image fedora-45-generic-ami-x86_64/fedora-45-generic-ami-x86_64.raw
 # ...
 ```
 
@@ -431,7 +431,7 @@ Optional flags:
 | `--aws-boot-mode` | Boot mode: `legacy-bios`, `uefi`, `uefi-preferred` (default: `uefi-preferred`) |
 
 ```console
-$ sudo image-builder build --distro fedora-43 --aws-region us-east-1 --aws-bucket my-bucket --aws-ami-name my-image --aws-tag Environment=dev generic-ami
+$ sudo image-builder build --distro fedora-45 --aws-region us-east-1 --aws-bucket my-bucket --aws-ami-name my-image --aws-tag Environment=dev generic-ami
 # ...
 ```
 
@@ -475,7 +475,7 @@ Upload an image to OpenStack. Authentication is handled through the standard Ope
 | `--openstack-container-format` | Container format | `bare` |
 
 ```console
-$ sudo image-builder build --distro fedora-43 --openstack-image my-image generic-openstack
+$ sudo image-builder build --distro fedora-45 --openstack-image my-image generic-openstack
 # ...
 ```
 
@@ -490,7 +490,7 @@ Upload an image to a libvirt storage pool.
 | `--libvirt-volume` | Volume name |
 
 ```console
-$ image-builder upload --to libvirt --libvirt-connection qemu:///system --libvirt-pool default --libvirt-volume my-image fedora-43-server-qcow2-x86_64/fedora-43-server-qcow2-x86_64.qcow2
+$ image-builder upload --to libvirt --libvirt-connection qemu:///system --libvirt-pool default --libvirt-volume my-image fedora-45-server-qcow2-x86_64/fedora-45-server-qcow2-x86_64.qcow2
 # ...
 ```
 
@@ -523,7 +523,7 @@ $ image-builder manifest minimal-raw-xz
 By default the `manifest` command uses the same distribution and version as the host system, you can pass another distribution and version with the `--distro` argument:
 
 ```console
-$ image-builder manifest --distro fedora-43 minimal-raw-xz
+$ image-builder manifest --distro fedora-45 minimal-raw-xz
 # ... json ...
 ```
 
@@ -537,7 +537,7 @@ $ image-builder manifest --arch aarch64 minimal-raw-xz
 The `--seed` flag pins the random number generator to a fixed integer value, making manifests more reproducible:
 
 ```console
-$ image-builder manifest --seed 42 --distro fedora-43 server-qcow2
+$ image-builder manifest --seed 42 --distro fedora-45 server-qcow2
 # ... json ...
 ```
 
@@ -677,6 +677,6 @@ enabled = ["nginx", "haproxy"]
 [[customizations.user]]
 name = "user"
 key = "ssh-ed25519 AAAAC..."
-$ sudo image-builder build --blueprint blueprint.toml --distro fedora-43 server-qcow2
+$ sudo image-builder build --blueprint blueprint.toml --distro fedora-45 server-qcow2
 # ...
 ```

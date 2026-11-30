@@ -67,7 +67,7 @@ Repositories that are configured through `force-repo` or `extra-repo` apply to a
 The following command will build a `minimal-raw-xz` image for Fedora 43 using *only* the repository given by `--force-repo`. This means that whichever repository is passed must contain all packages necessary.
 
 ```shell
-$ sudo image-builder build --distro fedora-43 --force-repo https://some/base/url minimal-raw-xz
+$ sudo image-builder build --distro fedora-45 --force-repo https://some/base/url minimal-raw-xz
 ```
 
 `force-repo` can be used multiple times. When this is done all `force-repo` repositories are used but no built in repositories.
@@ -75,7 +75,7 @@ $ sudo image-builder build --distro fedora-43 --force-repo https://some/base/url
 It is also possible to use `extra-repo`. The following command will build a `minimal-raw-xz` image for Fedora 43 using the builtin repositories for the distribution *and* the repository passed by `extra-repo`:
 
 ```shell
-$ sudo image-builder build --distro fedora-43 --extra-repo https://some/base/url minimal-raw-xz
+$ sudo image-builder build --distro fedora-45 --extra-repo https://some/base/url minimal-raw-xz
 ```
 
 `extra-repo` can be passed multiple times and each repository will be used.
@@ -99,7 +99,7 @@ enabled=true
 If the above is saved to a file called `blueprint.toml` and we build an image:
 
 ```shell
-$ sudo image-builder build --distro fedora-43 --blueprint blueprint.toml minimal-raw-xz
+$ sudo image-builder build --distro fedora-45 --blueprint blueprint.toml minimal-raw-xz
 # ...
 ```
 

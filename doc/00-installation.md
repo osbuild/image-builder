@@ -9,7 +9,7 @@ Install `image-builder` with the following command:
 ```console
 $ sudo dnf install image-builder
 # ...
-$ sudo image-builder build --distro fedora-43 minimal-raw-xz
+$ sudo image-builder build --distro fedora-45 minimal-raw-xz
 # ...
 ```
 
@@ -22,7 +22,7 @@ $ sudo dnf copr enable @osbuild/image-builder
 # ...
 $ sudo dnf install image-builder
 # ...
-$ sudo image-builder build --distro fedora-43 minimal-raw-xz
+$ sudo image-builder build --distro fedora-45 minimal-raw-xz
 # ...
 ```
 
@@ -38,7 +38,7 @@ $ sudo podman run \
     -it \
     -v ./output:/output \
     ghcr.io/osbuild/image-builder-cli:latest \
-    build --distro fedora-43 minimal-raw-xz
+    build --distro fedora-45 minimal-raw-xz
 # ...
 ```
 
@@ -54,5 +54,5 @@ $ git clone https://github.com/osbuild/image-builder
 $ cd image-builder
 $ go build ./cmd/image-builder
 # ...
-$ sudo ./image-builder build --distro fedora-43 minimal-raw-xz
+$ sudo ./image-builder build --distro fedora-45 minimal-raw-xz
 ```
