@@ -1250,16 +1250,16 @@ func TestImageTypeInstallerConfigMergeArch(t *testing.T) {
 var fakeDistrosYAML = `
 distros:
   - &fedora_rawhide
-    name: fedora-43
+    name: fedora-45
     preview: true
-    os_version: 43
-    release_version: 43
-    module_platform_id: platform:f43
+    os_version: 45
+    release_version: 45
+    module_platform_id: platform:f45
     product: "Fedora"
     defs_path: fedora
     iso_label_tmpl: "{{.Product}}-ISO"
     runner: &fedora_runner
-      name: org.osbuild.fedora43
+      name: org.osbuild.fedora45
       build_packages: ["glibc"]
     bootstrap_containers:
       x86_64: "registry.fedoraproject.org/fedora-toolbox:{{.MajorVersion}}"
@@ -1309,29 +1309,29 @@ func TestDistrosLoadingExact(t *testing.T) {
 	restore := defs.MockDataFS(baseDir)
 	defer restore()
 
-	dist, err := defs.NewDistroYAML("fedora-43")
+	dist, err := defs.NewDistroYAML("fedora-45")
 	require.NoError(t, err)
 	defs.ClearLoader(dist)
 	assert.Equal(t, dist, &defs.DistroYAML{
-		Name:             "fedora-43",
+		Name:             "fedora-45",
 		Preview:          true,
-		OsVersion:        "43",
-		ReleaseVersion:   "43",
-		ModulePlatformID: "platform:f43",
+		OsVersion:        "45",
+		ReleaseVersion:   "45",
+		ModulePlatformID: "platform:f45",
 		Product:          "Fedora",
 		DefsPath:         "fedora",
 		ISOLabelTmpl:     "{{.Product}}-ISO",
 		Runner: runner.RunnerConf{
-			Name:          "org.osbuild.fedora43",
+			Name:          "org.osbuild.fedora45",
 			BuildPackages: []string{"glibc"},
 		},
 		BootstrapContainers: map[arch.Arch]string{
-			arch.ARCH_X86_64: "registry.fedoraproject.org/fedora-toolbox:43",
+			arch.ARCH_X86_64: "registry.fedoraproject.org/fedora-toolbox:45",
 		},
 		OscapProfilesAllowList: []oscap.Profile{
 			oscap.Ospp,
 		},
-		ID: distro.ID{Name: "fedora", MajorVersion: 43, MinorVersion: -1},
+		ID: distro.ID{Name: "fedora", MajorVersion: 45, MinorVersion: -1},
 	})
 
 	dist, err = defs.NewDistroYAML("centos-10")
@@ -1858,11 +1858,11 @@ func TestLoaderNewDistroYAML(t *testing.T) {
 	baseDir := makeFakeDistrosYAML(t, fakeDistrosYAML, "")
 	loader := defs.LoaderForTest(baseDir)
 
-	dist, err := loader.NewDistroYAML("fedora-43")
+	dist, err := loader.NewDistroYAML("fedora-45")
 	require.NoError(t, err)
 	require.NotNil(t, dist)
-	assert.Equal(t, "fedora-43", dist.Name)
-	assert.Equal(t, distro.ID{Name: "fedora", MajorVersion: 43, MinorVersion: -1}, dist.ID)
+	assert.Equal(t, "fedora-45", dist.Name)
+	assert.Equal(t, distro.ID{Name: "fedora", MajorVersion: 45, MinorVersion: -1}, dist.ID)
 }
 
 func TestLoaderLoadDistroWithoutImageTypes(t *testing.T) {

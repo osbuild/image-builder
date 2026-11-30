@@ -384,7 +384,7 @@ func TestManifestIntegrationOstreeSmoke(t *testing.T) {
 		"manifest",
 		"iot-raw-xz",
 		"--arch=x86_64",
-		"--distro=fedora-43",
+		"--distro=fedora-45",
 		"--ostree-url=" + strings.SplitN(string(body), "\n", 2)[0],
 		"--ostree-ref=fedora/stable/x86_64/iot",
 	})

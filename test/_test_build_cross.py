@@ -24,8 +24,8 @@ def test_build_cross_builds(tmp_path, build_container, arch):
         "--progress=verbose",
         "--output-dir=/output",
         "generic-container",
-        "--distro", "fedora-43",
+        "--distro", "fedora-45",
         # selecting a foreign arch here automatically triggers a cross-build
         f"--arch={arch}",
     ], text=True)
-    assert os.path.exists(output_dir / f"fedora-43-generic-container-{arch}.tar")
+    assert os.path.exists(output_dir / f"fedora-45-generic-container-{arch}.tar")

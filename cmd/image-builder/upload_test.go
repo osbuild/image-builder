@@ -308,7 +308,7 @@ func TestBuildAndUploadFedoraWithAWSMock(t *testing.T) {
 		"--aws-bucket=aws-bucket-2",
 		"--aws-ami-name=aws-ami-3",
 		"generic-ami",
-		"--distro=fedora-43",
+		"--distro=fedora-45",
 	})
 	defer restore()
 
