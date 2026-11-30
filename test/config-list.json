@@ -839,10 +839,10 @@
     }
   },
   {
-    "path": "./configs/f43-x86-cuda-drivers.json",
+    "path": "./configs/f44-x86-cuda-drivers.json",
     "filters": {
       "distros": [
-        "fedora-43"
+        "fedora-44"
       ],
       "arches": [
         "x86_64"
