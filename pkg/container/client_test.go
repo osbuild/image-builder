@@ -41,38 +41,25 @@ func TestClientResolve(t *testing.T) {
 
 	ctx := t.Context()
 
-	client.SetArchitectureChoice("amd64")
-	spec, err := client.Resolve(ctx, "", false)
+	for _, a := range []arch.Arch{arch.ARCH_X86_64, arch.ARCH_AARCH64, arch.ARCH_S390X, arch.ARCH_PPC64LE, arch.ARCH_RISCV64} {
+		client.SetArchitectureChoice(a.GoArch())
+		spec, err := client.Resolve(ctx, "", false)
 
-	require.NoError(err)
-	require.Equal(container.Spec{
-		Source:     ref,
-		Digest:     images["amd64"].Digest(),
-		ImageID:    images["amd64"].ImageID(),
-		TLSVerify:  client.GetTLSVerify(),
-		LocalName:  client.Target.String(),
-		ListDigest: listDigest,
-		Arch:       arch.ARCH_X86_64,
-	}, spec)
-
-	client.SetArchitectureChoice("ppc64le")
-	spec, err = client.Resolve(ctx, "", false)
-
-	require.NoError(err)
-	require.Equal(container.Spec{
-		Source:     ref,
-		Digest:     images["ppc64le"].Digest(),
-		ImageID:    images["ppc64le"].ImageID(),
-		TLSVerify:  client.GetTLSVerify(),
-		LocalName:  client.Target.String(),
-		ListDigest: listDigest,
-		Arch:       arch.ARCH_PPC64LE,
-	}, spec)
+		require.NoError(err)
+		require.Equal(container.Spec{
+			Source:     ref,
+			Digest:     images[a.GoArch()].Digest(),
+			ImageID:    images[a.GoArch()].ImageID(),
+			TLSVerify:  client.GetTLSVerify(),
+			LocalName:  client.Target.String(),
+			ListDigest: listDigest,
+			Arch:       a,
+		}, spec)
+	}
 
 	// don't have that architecture
-	client.SetArchitectureChoice("riscv64")
+	client.SetArchitectureChoice("mips")
 	_, err = client.Resolve(ctx, "", false)
-
 	require.Error(err)
 }
 
