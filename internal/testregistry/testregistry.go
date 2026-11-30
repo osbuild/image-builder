@@ -3,6 +3,8 @@ package testregistry
 import (
 	"crypto/tls"
 	"fmt"
+	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 
@@ -51,7 +53,11 @@ func basicAuthMiddleware(next http.Handler, creds credentials) http.Handler {
 }
 
 func newRegistry(creds *credentials) *Registry {
-	handler := registry.New()
+	// The go-containerregistry is very noisy, prints every request it gets to
+	// stderr, which makes it impossible to pinpoint a failure in a test that
+	// uses it. Silence the logging, we're not testing the registry itself.
+	discardLogger := registry.Logger(log.New(io.Discard, "", 0))
+	handler := registry.New(discardLogger)
 	if creds != nil {
 		handler = basicAuthMiddleware(handler, *creds)
 	}
