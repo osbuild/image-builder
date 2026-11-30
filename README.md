@@ -9,7 +9,7 @@ $ sudo podman run --privileged \
    -v ./output:/output \
    ghcr.io/osbuild/image-builder-cli:latest \
    build \
-   --distro fedora-43 \
+   --distro fedora-45 \
    minimal-raw
 ```
 
@@ -170,7 +170,7 @@ When `qemu-user-static` is installed images can be build for foreign
 architectures. To do this, pass `--arch`, e.g.:
 
 ```console
-$ sudo image-builder build --arch=riscv64 minimal-raw --distro fedora-43
+$ sudo image-builder build --arch=riscv64 minimal-raw --distro fedora-45
 ```
 building is about 8x-10x slower than native building but still fast
 enough to be usable.
@@ -222,7 +222,7 @@ centos-9 type:qcow2 arch:x86_64
 ```
 
 The following filters are currently supported, shell-style globbing is supported:
- * distro: the distro name (e.g. fedora-43)
+ * distro: the distro name (e.g. fedora-45)
  * arch: the architecture name (e.g. x86_64)
  * type: the image type name (e.g. qcow2)
  * bootmode: the bootmode (legacy, UEFI, hybrid)
@@ -330,7 +330,7 @@ To use GPG, use `--force-repo-dir` with repository definition files instead.
 
 Note that the repositories defined there will be used for all
 dependency solving and there is no safeguards, i.e. one can point to
-a fedora-43 repository url and try to build a centos-9 image type and
+a fedora-45 repository url and try to build a centos-9 image type and
 the system will happily try its best (and most likely fail). Use with
 caution.
 
@@ -354,7 +354,7 @@ no setup is required, i.e. no daemons like osbuild-composer.
 ### Can I have custom repository files?
 
 Yes. Repositories are encoded as YAML in `<distro>.yaml` files (JSON
-still works), for example `fedora-43.yaml`. See these
+still works), for example `fedora-45.yaml`. See these
 [examples](./data/repositories). Use `--force-repo-dir` and place the
 files directly in that directory. For example, with
 `--force-repo-dir ~/my-project --distro foo-1` the file must be at
