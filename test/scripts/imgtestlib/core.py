@@ -467,9 +467,8 @@ def can_boot_test(manifest_fname, manifest_data, image_type, arch, distro, bluep
             return False
 
     if image_type in ["network-installer", "everything-network-installer", "server-network-installer"]:
-        if distro in ["rhel-10.1", "rhel-10.3"]:  # 10.1 should be removed soon
-            print("  not bootable: rhel network-installer tests have incomplete repos in nightly snapshot"
-                  "and won't install")
+        if distro in ["rhel-10.4"]:
+            print("  not bootable: incomplete RHEL installation repositories prevent network installation")
             return False
         if distro == "centos-9":
             print("  not bootable: centos-9 will not start an install and waits on source selection")
