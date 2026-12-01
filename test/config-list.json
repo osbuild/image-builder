@@ -230,7 +230,8 @@
         "rhel-10.*"
       ],
       "image-types": [
-        "ami-nvidia"
+        "ami-nvidia",
+        "ami-nvidia-xz"
       ]
     }
   },

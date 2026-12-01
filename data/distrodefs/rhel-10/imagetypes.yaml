@@ -1773,7 +1773,7 @@ image_types:
     blueprint:
       supported_options: *supported_options_disk
 
-  "ami-nvidia":
+  "ami-nvidia": &ami-nvidia
     <<: *ami
     name_aliases: []
     default_size: "20 GiB"
@@ -1928,6 +1928,12 @@ image_types:
         - *nvidia_gpu_tweaks_unit
     blueprint:
       supported_options: *supported_options_disk
+
+  "ami-nvidia-xz":
+    <<: *ami-nvidia
+    exports: ["xz"]
+    filename: "image.raw.xz"
+    compression: "xz"
 
   "ec2-ha":
     <<: *ec2
