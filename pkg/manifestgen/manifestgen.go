@@ -190,7 +190,7 @@ func (mg *Generator) Generate(bp *blueprint.Blueprint, imgType distro.ImageType,
 		if mg.warningsOutput != nil {
 			fmt.Fprint(mg.warningsOutput, warn)
 		} else {
-			return nil, fmt.Errorf("Warnings during manifest creation:\n%v", warn)
+			return nil, fmt.Errorf("Warnings during manifest creation (pass --ignore-warnings to ignore them):\n%v", warn)
 		}
 	}
 	pkgSetChains, err := preManifest.GetPackageSetChains()
