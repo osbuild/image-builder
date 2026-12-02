@@ -145,7 +145,7 @@ func TestLibrepoInsecure(t *testing.T) {
 }
 
 func TestLibrepoSecrets(t *testing.T) {
-	for _, secret := range []string{"org.osbuild.rhsm", "org.osbuild.mtls"} {
+	for _, secret := range []string{"org.osbuild.rhsm", "org.osbuild.mtls", "org.osbuild.basic_auth"} {
 		pkg := opensslPkg
 		pkg.Secrets = secret
 

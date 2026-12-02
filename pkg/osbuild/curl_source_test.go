@@ -1,6 +1,8 @@
 package osbuild
 
 import (
+	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/osbuild/image-builder/pkg/rpmmd"
@@ -130,5 +132,42 @@ func TestPackageSourceValidation(t *testing.T) {
 		} else {
 			assert.Error(curl.AddPackage(tc.pkg))
 		}
+	}
+}
+
+func TestCurlSecrets(t *testing.T) {
+	for _, secret := range []string{"org.osbuild.rhsm", "org.osbuild.mtls", "org.osbuild.basic_auth"} {
+		pkg := rpmmd.Package{
+			Name:            "p11-kit",
+			Epoch:           0,
+			Version:         "0.24.1",
+			Release:         "2.el9",
+			Arch:            "x86_64",
+			RemoteLocations: []string{"https://example.com/repo/Packages/p11-kit-0.24.1-2.el9.x86_64.rpm"},
+			Checksum:        rpmmd.Checksum{Type: "sha256", Value: "da167e41efd19cf25fd1c708b6f123d0203824324b14dd32401d49f2aa0ef0a6"},
+			Secrets:         "",
+			CheckGPG:        false,
+			IgnoreSSL:       true,
+		}
+		pkg.Secrets = secret
+
+		src := NewCurlSource()
+		err := src.AddPackage(pkg)
+		assert.NoError(t, err)
+
+		expectedJSON := fmt.Sprintf(`{
+  "items": {
+    "sha256:da167e41efd19cf25fd1c708b6f123d0203824324b14dd32401d49f2aa0ef0a6": {
+      "url": "https://example.com/repo/Packages/p11-kit-0.24.1-2.el9.x86_64.rpm",
+      "secrets": {
+        "name": "%s"
+      },
+      "insecure": true
+    }
+  }
+}`, secret)
+		b, err := json.MarshalIndent(src, "", "  ")
+		assert.NoError(t, err)
+		assert.Equal(t, expectedJSON, string(b))
 	}
 }
