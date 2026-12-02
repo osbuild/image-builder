@@ -7,9 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/osbuild/image-builder/pkg/progress"
 )
@@ -164,6 +166,42 @@ func TestTermProgress(t *testing.T) {
 			}
 			// check shutdown
 			assert.Contains(t, buf.String(), progress.CURSOR_SHOW)
+		})
+	}
+}
+
+func TestTerminalTabProgress(t *testing.T) {
+	osc := regexp.MustCompile(`\x1b\]9;4;[0-9;]+\x1b\\`)
+	for _, tc := range []struct {
+		name        string
+		done, total int
+		update      string
+	}{
+		{"overall progress", 1, 4, "\x1b]9;4;1;25\x1b\\"},
+		{"zero progress", 0, 4, "\x1b]9;4;1;0\x1b\\"},
+		{"unknown total", 0, 0, "\x1b]9;4;3;0\x1b\\"},
+		{"complete", 4, 4, "\x1b]9;4;1;100\x1b\\"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			t.Cleanup(progress.MockOsStderr(&buf))
+
+			pbar, err := progress.NewTerminalProgressBar(&progress.ProgressConfig{})
+			require.NoError(t, err)
+			require.NoError(t, pbar.SetProgress(0, "Overall", tc.done, tc.total))
+			require.NoError(t, pbar.SetProgress(1, "Stage", 9, 10))
+			pbar.Start()
+			pbar.Stop()
+
+			sequences := osc.FindAllString(buf.String(), -1)
+			// Periodic redraws can add updates between startup and cleanup.
+			require.GreaterOrEqual(t, len(sequences), 3)
+			// Start shows an indeterminate indicator before the first render.
+			assert.Equal(t, "\x1b]9;4;3;0\x1b\\", sequences[0])
+			// The final render uses the overall progress counter.
+			assert.Equal(t, tc.update, sequences[len(sequences)-2])
+			// Stop clears the tab indicator after the final update.
+			assert.Equal(t, "\x1b]9;4;0;0\x1b\\", sequences[len(sequences)-1])
 		})
 	}
 }
