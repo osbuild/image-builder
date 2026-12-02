@@ -28,6 +28,15 @@ var (
 	CURSOR_SHOW = ESC + "[?25h"
 )
 
+// OSC 9;4 reports progress to the terminal emulator's tab or taskbar.
+// Use the string terminator (ESC \\), which VTE requires for progress reports.
+const (
+	clearTabProgress         = "\x1b]9;4;0;0\x1b\\"
+	setTabProgress           = "\x1b]9;4;1;%d\x1b\\"
+	indeterminateTabProgress = "\x1b]9;4;3;0\x1b\\"
+	unknownTabPercent        = -1
+)
+
 // Used for testing, this must be a function (instead of the usual
 // "var osStderr = os.Stderr" so that higher level libraries can test
 // this code by replacing "os.Stderr", e.g. testutil.CaptureStdio()
@@ -126,6 +135,8 @@ type terminalProgressBar struct {
 	msgPb       *pb.ProgressBar
 	subLevelPbs []*pb.ProgressBar
 
+	tabPercent int
+
 	shutdownCh chan bool
 
 	out   io.Writer
@@ -137,9 +148,10 @@ type terminalProgressBar struct {
 // most terminals.
 func NewTerminalProgressBar(config *ProgressConfig) (ProgressBar, error) {
 	b := &terminalProgressBar{
-		bytes: config.Bytes,
-		speed: config.Speed,
-		out:   osStderr(),
+		bytes:      config.Bytes,
+		speed:      config.Speed,
+		out:        osStderr(),
+		tabPercent: unknownTabPercent,
 	}
 	b.spinnerPb = pb.New(0)
 	b.spinnerPb.SetTemplate(`[{{ (cycle . "|" "/" "-" "\\") }}] {{ string . "spinnerMsg" }}`)
@@ -181,6 +193,12 @@ func (b *terminalProgressBar) SetProgress(subLevel int, msg string, done int, to
 	apb.SetCurrent(int64(done) + 1)
 	apb.Set("prefix", msg)
 	apb.Set(pb.Bytes, b.bytes)
+	if subLevel == 0 {
+		b.tabPercent = unknownTabPercent
+		if total > 0 {
+			b.tabPercent = int(float64(done) * 100 / float64(total))
+		}
+	}
 	return nil
 }
 
@@ -204,7 +222,15 @@ func (b *terminalProgressBar) render() {
 	b.mu.Lock()
 	subPbs := make([]*pb.ProgressBar, len(b.subLevelPbs))
 	copy(subPbs, b.subLevelPbs)
+	tabPercent := b.tabPercent
 	b.mu.Unlock()
+
+	// Refresh even when the percentage is unchanged: some emulators hide stale progress.
+	if tabPercent == unknownTabPercent {
+		fmt.Fprint(b.out, indeterminateTabProgress)
+	} else {
+		fmt.Fprintf(b.out, setTabProgress, tabPercent)
+	}
 
 	var renderedLines int
 	fmt.Fprintf(b.out, "%s%s\n", ERASE_LINE, shortenString(b.spinnerPb.String()))
@@ -228,7 +254,7 @@ func (b *terminalProgressBar) renderLoop() {
 		case <-b.shutdownCh:
 			b.render()
 			// finally move cursor down again
-			fmt.Fprint(b.out, CURSOR_SHOW)
+			fmt.Fprint(b.out, clearTabProgress, CURSOR_SHOW)
 			b.mu.Lock()
 			n := len(b.subLevelPbs)
 			b.mu.Unlock()
@@ -248,7 +274,7 @@ func (b *terminalProgressBar) Start() {
 	if b.shutdownCh != nil {
 		return
 	}
-	fmt.Fprintf(b.out, "%s", CURSOR_HIDE)
+	fmt.Fprint(b.out, CURSOR_HIDE, indeterminateTabProgress)
 	b.shutdownCh = make(chan bool)
 	go b.renderLoop()
 }
