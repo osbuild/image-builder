@@ -344,6 +344,37 @@ func TestGenPartitionTableSetsRootfsForAllFilesystemsXFS(t *testing.T) {
 	assert.Equal(t, "vfat", mnt.GetFSType())
 }
 
+// Use a size below 3 GiB to expose the default directory minimums.
+func TestGenPartitionTableRootfsSizeMultiplierSkipsDirectoryMinimums(t *testing.T) {
+	rng := createRand()
+	cus := &blueprint.Customizations{}
+	rootfsMinSize := uint64(0)
+
+	t.Run("default (no multiplier configured)", func(t *testing.T) {
+		imgType := NewTestBootcImageType(t, "qcow2")
+		imgType.ImageTypeYAML.DefaultSize = 2 * datasizes.GiB
+
+		pt, err := imgType.genPartitionTable(cus, rootfsMinSize, rng)
+		require.NoError(t, err)
+
+		_, parent := findMountableSizeableFor(pt, "/")
+		assert.Equal(t, datasizes.Size(3*datasizes.GiB), parent.GetSize())
+	})
+
+	t.Run("explicit multiplier skips the hardcoded minimums", func(t *testing.T) {
+		imgType := NewTestBootcImageType(t, "qcow2")
+		imgType.ImageTypeYAML.DefaultSize = 2 * datasizes.GiB
+		bd := imgType.arch.distro.(*BootcDistro)
+		bd.sourceInfo.RootfsSizeMultiplier = common.ToPtr(2.0) // same value as the default, but explicit
+
+		pt, err := imgType.genPartitionTable(cus, rootfsMinSize, rng)
+		require.NoError(t, err)
+
+		_, parent := findMountableSizeableFor(pt, "/")
+		assert.Equal(t, datasizes.Size(2*datasizes.GiB), parent.GetSize())
+	})
+}
+
 func TestGenPartitionTableSetsRootfsForAllFilesystemsBtrfs(t *testing.T) {
 	rng := createRand()
 
