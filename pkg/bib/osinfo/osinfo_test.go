@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/osbuild/image-builder/internal/common"
 	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/osbuild/image-builder/pkg/disk"
 	"github.com/osbuild/image-builder/pkg/olog"
@@ -394,6 +395,28 @@ func TestLoadInfoDiskYamlWithoutPartitionTable(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, info.PartitionTable)
 	assert.Equal(t, osbuild.MOUNT_CONFIGURATION_UNITS, *info.MountConfiguration)
+}
+
+func TestLoadInfoRootfsSizeMultiplier(t *testing.T) {
+	for _, tc := range []struct {
+		desc     string
+		yaml     string
+		expected *float64
+	}{
+		{"omitted", "mount_configuration: units\n", nil},
+		{"explicit zero", "rootfs_size_multiplier: 0\n", common.ToPtr(0.0)},
+		{"explicit value", "rootfs_size_multiplier: 1.5\n", common.ToPtr(1.5)},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			root := t.TempDir()
+			writeOSRelease(t, root, "fedora", "40", "Fedora Linux", "fedora", "platform:f40", "coreos")
+			createPartitionTable(t, root, tc.yaml, "/usr/lib/image-builder/bootc/disk.yaml")
+
+			info, err := Load(os.DirFS(root), "")
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, info.RootfsSizeMultiplier)
+		})
+	}
 }
 
 func TestLoadInfoDiskYamlLog(t *testing.T) {

@@ -3,6 +3,7 @@ package defs
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"testing"
@@ -420,6 +421,176 @@ func TestNewBootc(t *testing.T) {
 				OSInfo:        &osinfo.Info{},
 			},
 			expectedError: "failed to initialize bootc distro: missing required info: OSInfo.OSRelease.ID, OSInfo.OSRelease.VersionID",
+		},
+
+		"rootfs-size-multiplier-fractional": {
+			info: &bootc.Info{
+				Imgref:        "example.com/containers/distro-bootc:version12",
+				ImageID:       "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				Arch:          "x86_64",
+				DefaultRootFs: "xfs",
+				Size:          100 * datasizes.MiB,
+				OSInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(1.5),
+				},
+			},
+			expectedDistro: &BootcDistro{
+				imgref:      "example.com/containers/distro-bootc:version12",
+				imageID:     "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				buildImgref: "example.com/containers/distro-bootc:version12",
+				sourceInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(1.5),
+				},
+				buildSourceInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(1.5),
+				},
+				id: distro.ID{
+					Name:         "bootc-aos",
+					MajorVersion: 5000,
+					MinorVersion: -1,
+				},
+				releasever:    "5000",
+				defaultFs:     "xfs",
+				rootfsMinSize: 150 * datasizes.MiB,
+				arches: map[string]distro.Arch{
+					"x86_64": &architecture{
+						arch: arch.ARCH_X86_64,
+					},
+				},
+			},
+		},
+
+		"rootfs-size-multiplier-zero": {
+			info: &bootc.Info{
+				Imgref:        "example.com/containers/distro-bootc:version12",
+				ImageID:       "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				Arch:          "x86_64",
+				DefaultRootFs: "xfs",
+				Size:          100 * datasizes.MiB,
+				OSInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(0.0),
+				},
+			},
+			expectedDistro: &BootcDistro{
+				imgref:      "example.com/containers/distro-bootc:version12",
+				imageID:     "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				buildImgref: "example.com/containers/distro-bootc:version12",
+				sourceInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(0.0),
+				},
+				buildSourceInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(0.0),
+				},
+				id: distro.ID{
+					Name:         "bootc-aos",
+					MajorVersion: 5000,
+					MinorVersion: -1,
+				},
+				releasever:    "5000",
+				defaultFs:     "xfs",
+				rootfsMinSize: 0,
+				arches: map[string]distro.Arch{
+					"x86_64": &architecture{
+						arch: arch.ARCH_X86_64,
+					},
+				},
+			},
+		},
+
+		"rootfs-size-multiplier-negative": {
+			info: &bootc.Info{
+				Imgref:        "example.com/containers/distro-bootc:version12",
+				ImageID:       "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				Arch:          "x86_64",
+				DefaultRootFs: "xfs",
+				Size:          100 * datasizes.MiB,
+				OSInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(-1.0),
+				},
+			},
+			expectedError: "failed to initialize bootc distro: rootfs_size_multiplier must be a non-negative, finite number, got -1",
+		},
+
+		"rootfs-size-multiplier-nan": {
+			info: &bootc.Info{
+				Imgref:        "example.com/containers/distro-bootc:version12",
+				ImageID:       "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				Arch:          "x86_64",
+				DefaultRootFs: "xfs",
+				Size:          100 * datasizes.MiB,
+				OSInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(math.NaN()),
+				},
+			},
+			expectedError: "failed to initialize bootc distro: rootfs_size_multiplier must be a non-negative, finite number, got NaN",
+		},
+
+		"rootfs-size-multiplier-positive-infinity": {
+			info: &bootc.Info{
+				Imgref:        "example.com/containers/distro-bootc:version12",
+				ImageID:       "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				Arch:          "x86_64",
+				DefaultRootFs: "xfs",
+				Size:          100 * datasizes.MiB,
+				OSInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(math.Inf(1)),
+				},
+			},
+			expectedError: "failed to initialize bootc distro: rootfs_size_multiplier must be a non-negative, finite number, got +Inf",
+		},
+
+		"rootfs-size-multiplier-overflow": {
+			info: &bootc.Info{
+				Imgref:        "example.com/containers/distro-bootc:version12",
+				ImageID:       "acf88e518194fac963a1b2e2e4110e38a4ce5fb3fceddd624fae8997d4566930",
+				Arch:          "x86_64",
+				DefaultRootFs: "xfs",
+				Size:          100 * datasizes.MiB,
+				OSInfo: &osinfo.Info{
+					OSRelease: osinfo.OSRelease{
+						ID:        "aos",
+						VersionID: "5000",
+					},
+					RootfsSizeMultiplier: common.ToPtr(1e30),
+				},
+			},
+			expectedError: "failed to initialize bootc distro: rootfs_size_multiplier 1e+30 is too large for container size 104857600",
 		},
 
 		"unknown-arch": {
