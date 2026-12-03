@@ -6,7 +6,7 @@
         "ref": "quay.io/centos-bootc/bootc-image-builder@sha256:9893e7209e5f449b86ababfd2ee02a58cca2e5990f77b06c3539227531fc8120"
       },
       "osbuild": {
-        "commit": "50d0c5b61d64d0053976524b399765ba703dad32"
+        "commit": "8c42824f8942e8806dbef8e5271c362ab07d2c0a"
       }
     },
     "gitlab-ci-runner-for": {
