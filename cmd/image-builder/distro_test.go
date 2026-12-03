@@ -19,6 +19,15 @@ func TestFindDistro(t *testing.T) {
 		{"arg", "", "arg", ""},
 		{"", "bp", "bp", ""},
 		{"arg", "bp", "", `error selecting distro name, cmdline argument "arg" is different from blueprint "bp"`},
+		{"eln", "", "eln-11", ""},
+		{"fedora", "", "fedora-45", ""},
+		{"rhel-8", "", "rhel-8.10", ""},
+		{"rhel-9", "", "rhel-9.9", ""},
+		{"rhel-10", "", "rhel-10.3", ""},
+		{"distro:rhel-10", "", "rhel-10.3", ""},
+		{"rhel-10.4", "", "rhel-10.4", ""},
+		{"rhel-10", "rhel-10.3", "rhel-10.3", ""},
+		{"rhel-10", "rhel-10.4", "", `error selecting distro name, cmdline argument "rhel-10" is different from blueprint "rhel-10.4"`},
 		// the argDistro,bpDistro == "" case is tested below
 	} {
 		distro, err := main.FindDistro(tc.argDistro, tc.bpDistro)

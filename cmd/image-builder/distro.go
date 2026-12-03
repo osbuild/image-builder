@@ -2,21 +2,34 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/osbuild/image-builder/pkg/distro"
 )
 
 var distroGetHostDistroName = distro.GetHostDistroName
 
-// findDistro will ensure that the given distro argument do not
-// diverge. If no distro is set via the blueprint or the argument
-// the host is used to derive the distro.
+// short names for the latest stable releases of various
+// distributions, needs to be kept in line
+var distroAliases = map[string]string{
+	"eln":     "eln-11",
+	"fedora":  "fedora-45",
+	"rhel-8":  "rhel-8.10",
+	"rhel-9":  "rhel-9.9",
+	"rhel-10": "rhel-10.3",
+}
+
 func findDistro(argDistroName, bpDistroName string) (string, error) {
+	resolvedDistroName := argDistroName
+	if target, ok := distroAliases[strings.TrimPrefix(argDistroName, "distro:")]; ok {
+		resolvedDistroName = target
+	}
+
 	switch {
-	case argDistroName != "" && bpDistroName != "" && argDistroName != bpDistroName:
+	case resolvedDistroName != "" && bpDistroName != "" && resolvedDistroName != bpDistroName:
 		return "", fmt.Errorf("error selecting distro name, cmdline argument %q is different from blueprint %q", argDistroName, bpDistroName)
-	case argDistroName != "":
-		return argDistroName, nil
+	case resolvedDistroName != "":
+		return resolvedDistroName, nil
 	case bpDistroName != "":
 		return bpDistroName, nil
 	}
