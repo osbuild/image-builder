@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -38,9 +39,12 @@ type BootcDistro struct {
 
 const (
 	// As a baseline heuristic we double the size of the input container to
-	// support in-place updates. We plan to make this configurable in the
-	// future.
+	// support in-place updates. This can be overridden via the
+	// rootfs_size_multiplier key in disk.yaml.
 	containerSizeToDiskSizeMultiplier = 2
+
+	// Exclusive upper bound for conversion from float64 to uint64.
+	maxUint64Float = 1 << 64
 )
 
 // NewBootc returns a distro initialised with the provided information. All
@@ -115,6 +119,19 @@ func NewBootcWithLoader(loader *Loader, name string, cinfo *bootc.Info) (*BootcD
 
 	osInfo := cinfo.OSInfo
 
+	// Preserve the default sizing when no multiplier is configured.
+	rootfsMinSize := cinfo.Size * containerSizeToDiskSizeMultiplier
+	if m := osInfo.RootfsSizeMultiplier; m != nil {
+		if math.IsNaN(*m) || math.IsInf(*m, 0) || *m < 0 {
+			return nil, fmt.Errorf("failed to initialize bootc distro: rootfs_size_multiplier must be a non-negative, finite number, got %v", *m)
+		}
+		size := float64(cinfo.Size) * *m
+		if size >= maxUint64Float {
+			return nil, fmt.Errorf("failed to initialize bootc distro: rootfs_size_multiplier %v is too large for container size %d", *m, cinfo.Size)
+		}
+		rootfsMinSize = uint64(size)
+	}
+
 	// Append the ID and version ID from the container to the distro name. This
 	// is consistent with the previous implementation from bootc-image-builder.
 	// It may be removed to allow the caller to set the ID directly based on
@@ -138,7 +155,7 @@ func NewBootcWithLoader(loader *Loader, name string, cinfo *bootc.Info) (*BootcD
 		buildSourceInfo: osInfo,
 		defaultFs:       cinfo.DefaultRootFs,
 		releasever:      osInfo.OSRelease.VersionID,
-		rootfsMinSize:   cinfo.Size * containerSizeToDiskSizeMultiplier,
+		rootfsMinSize:   rootfsMinSize,
 		bootloader:      cinfo.Bootloader,
 		unifiedKernel:   cinfo.UnifiedKernel,
 		containerType:   cinfo.ContainerType,
