@@ -86,6 +86,10 @@ type Info struct {
 
 	MountConfiguration *osbuild.MountConfiguration
 	PartitionTable     *disk.PartitionTable
+
+	// RootfsSizeMultiplier overrides the default container size multiplier.
+	// Nil uses the default multiplier.
+	RootfsSizeMultiplier *float64
 }
 
 // HasModules returns true if all of the requested modules are in the InitrdModules list
@@ -218,8 +222,9 @@ func readImageCustomization(fsys fs.FS, prefix, variant string) (*blueprint.Cust
 }
 
 type diskYAML struct {
-	MountConfiguration *osbuild.MountConfiguration `json:"mount_configuration" yaml:"mount_configuration"`
-	PartitionTable     *disk.PartitionTable        `json:"partition_table" yaml:"partition_table"`
+	MountConfiguration   *osbuild.MountConfiguration `json:"mount_configuration" yaml:"mount_configuration"`
+	PartitionTable       *disk.PartitionTable        `json:"partition_table" yaml:"partition_table"`
+	RootfsSizeMultiplier *float64                    `json:"rootfs_size_multiplier,omitempty" yaml:"rootfs_size_multiplier,omitempty"`
 }
 
 func readDiskYaml(fsys fs.FS, prefix, variant string) (*diskYAML, error) {
@@ -450,9 +455,11 @@ func Load(fsys fs.FS, variant string) (*Info, error) {
 	}
 	var mc *osbuild.MountConfiguration
 	var pt *disk.PartitionTable
+	var rootfsSizeMultiplier *float64
 	if diskYaml != nil {
 		mc = diskYaml.MountConfiguration
 		pt = diskYaml.PartitionTable
+		rootfsSizeMultiplier = diskYaml.RootfsSizeMultiplier
 	}
 
 	isoYaml, err := readISOYaml(fsys, prefix, variant)
@@ -511,13 +518,14 @@ func Load(fsys fs.FS, variant string) (*Info, error) {
 			IDLike:     idLike,
 		},
 
-		UEFIVendor:         vendor,
-		SELinuxPolicy:      selinuxPolicy,
-		ImageCustomization: customization,
-		KernelInfo:         kernelInfo,
-		MountConfiguration: mc,
-		PartitionTable:     pt,
-		ISOInfo:            isoInfo,
-		ExtrasInfo:         extrasInfo,
+		UEFIVendor:           vendor,
+		SELinuxPolicy:        selinuxPolicy,
+		ImageCustomization:   customization,
+		KernelInfo:           kernelInfo,
+		MountConfiguration:   mc,
+		PartitionTable:       pt,
+		RootfsSizeMultiplier: rootfsSizeMultiplier,
+		ISOInfo:              isoInfo,
+		ExtrasInfo:           extrasInfo,
 	}, nil
 }

@@ -1285,7 +1285,13 @@ func (t *bootcImageType) genPartitionTableFsCust(basept *disk.PartitionTable, fs
 		imageSize = datasizes.Size((uint64(imageSize) + uint64(datasizes.GiB) - 1) &^ (uint64(datasizes.GiB) - 1))
 	}
 
-	return disk.NewPartitionTable(basept, fsCustomizations, imageSize, partitioningMode, t.arch.arch, nil, bd.defaultFs, rng)
+	// Pass an empty map to skip the default directory size minimums.
+	var requiredSizes map[string]datasizes.Size
+	if bd.sourceInfo.RootfsSizeMultiplier != nil {
+		requiredSizes = map[string]datasizes.Size{}
+	}
+
+	return disk.NewPartitionTable(basept, fsCustomizations, imageSize, partitioningMode, t.arch.arch, requiredSizes, bd.defaultFs, rng)
 }
 
 func checkMountpoints(filesystems []blueprint.FilesystemCustomization, policy *pathpolicy.PathPolicies) error {
