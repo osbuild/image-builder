@@ -828,8 +828,9 @@ func diskImage(t *imageType,
 	img.VPCForceSize = t.diskImageVPCForceSize
 
 	d := t.Arch().Distro()
+	distroID := d.ID()
 	for _, sysext := range t.sysexts {
-		img.Sysexts = append(img.Sysexts, image.SysextConfig{
+		cfg := image.SysextConfig{
 			Name:                      sysext.Name,
 			Format:                    sysext.Format,
 			ExtensionReleaseID:        strings.ToLower(d.Product()),
@@ -840,7 +841,12 @@ func diskImage(t *imageType,
 			ExcludePaths:              sysext.ExcludePaths,
 			PackageSet:                sysext.Packages,
 			Standalone:                sysext.Standalone,
-		})
+		}
+		if sysext.IncludeImageMetadata {
+			cfg.ExtensionReleaseImageID = distroID.ImageID
+			cfg.ExtensionReleaseImageVersion = distroID.ImageVersion
+		}
+		img.Sysexts = append(img.Sysexts, cfg)
 	}
 
 	for _, sp := range t.partitions {
