@@ -8,5 +8,5 @@ import (
 )
 
 func TestMinimumOSBuildVersion(t *testing.T) {
-	assert.Equal(t, "193", dependencies.MinimumOSBuildVersion())
+	assert.Equal(t, "198", dependencies.MinimumOSBuildVersion())
 }
