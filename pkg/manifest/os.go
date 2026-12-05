@@ -1292,7 +1292,7 @@ func findESPMountpoint(pt *disk.PartitionTable) (string, error) {
 	})
 
 	if espMountpoint == "" {
-		return "", fmt.Errorf("failed to find mountpoint for ESP when generating boot CSV file")
+		return "", fmt.Errorf("failed to find mountpoint for ESP")
 	}
 
 	return espMountpoint, nil

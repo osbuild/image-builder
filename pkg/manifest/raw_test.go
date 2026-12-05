@@ -8,9 +8,60 @@ import (
 
 	"github.com/osbuild/image-builder/internal/testdisk"
 	"github.com/osbuild/image-builder/pkg/arch"
+	"github.com/osbuild/image-builder/pkg/disk"
 	"github.com/osbuild/image-builder/pkg/osbuild"
 	"github.com/osbuild/image-builder/pkg/platform"
 )
+
+func TestRawImageType2UKIInstall(t *testing.T) {
+	pf := &platform.Data{Arch: arch.ARCH_X86_64, Bootloader: platform.BOOTLOADER_SYSTEMD}
+	target := NewTestOSWithPlatform(pf)
+	target.PartitionTable = testdisk.MakeFakePartitionTable("/", "/boot", "/boot/efi")
+	target.PartitionTable.FindPartitionForMountpoint("/boot").Type = disk.XBootLDRPartitionGUID
+	esp := target.PartitionTable.FindPartitionForMountpoint("/boot/efi")
+	esp.Type = disk.EFISystemPartitionGUID
+	esp.Payload.(*disk.Filesystem).Type = "vfat"
+	raw := NewRawImage(target.BuildPipeline(), target, NewDiskCustomizations())
+	raw.DiskCustomizations.UKIInstall = UKIInstallType2
+
+	_, err := raw.serialize()
+	require.ErrorContains(t, err, "uki_install requires a separate UKI pipeline")
+	target.KernelSource = NewUKI(target.BuildPipeline(), nil)
+
+	pipeline, err := raw.serialize()
+	require.NoError(t, err)
+	var install *osbuild.Stage
+	for i, stage := range pipeline.Stages {
+		if stage.Inputs != nil && assert.ObjectsAreEqual(osbuild.NewPipelineTreeInputs("uki", "uki"), stage.Inputs) {
+			install = stage
+			require.Greater(t, i, 0)
+			mkdir := pipeline.Stages[i-1]
+			assert.Equal(t, "org.osbuild.mkdir", mkdir.Type)
+			assert.Equal(t, []osbuild.MkdirStagePath{
+				{Path: "mount://boot-efi/EFI/", Parents: true, ExistOk: true},
+			}, mkdir.Options.(*osbuild.MkdirStageOptions).Paths)
+			assert.Equal(t, install.Mounts, mkdir.Mounts)
+			assert.Equal(t, install.Devices, mkdir.Devices)
+			break
+		}
+	}
+	require.NotNil(t, install)
+	assert.Equal(t, []osbuild.CopyStagePath{
+		{From: "input://uki/boot/EFI/Linux", To: "mount://boot-efi/EFI/"},
+	}, install.Options.(*osbuild.CopyStageOptions).Paths)
+
+	raw.DiskCustomizations.UKIInstall = ""
+	pipeline, err = raw.serialize()
+	require.NoError(t, err)
+	for _, stage := range pipeline.Stages {
+		assert.NotEqual(t, install.Inputs, stage.Inputs)
+	}
+
+	raw.DiskCustomizations.UKIInstall = UKIInstallType2
+	esp.Type = disk.FilesystemDataGUID
+	_, err = raw.serialize()
+	require.ErrorContains(t, err, "failed to find mountpoint for ESP")
+}
 
 func TestRawImageBootFilesKernelVersion(t *testing.T) {
 	const kernelVersion = "7.3.0-65.fc46.aarch64"

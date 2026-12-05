@@ -535,6 +535,7 @@ type ImageTypeYAML struct {
 	Bootable    bool                        `yaml:"bootable"`
 	UKISeparate bool                        `yaml:"uki_separate,omitempty"`
 	UKIStrategy manifest.UKIStrategy        `yaml:"uki_strategy,omitempty"`
+	UKIInstall  string                      `yaml:"uki_install,omitempty"`
 
 	UKICopyModules bool `yaml:"uki_copy_modules,omitempty"`
 

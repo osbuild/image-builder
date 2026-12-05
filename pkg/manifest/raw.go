@@ -3,6 +3,7 @@ package manifest
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"text/template"
 
 	"github.com/osbuild/image-builder/pkg/arch"
@@ -71,6 +72,14 @@ func (p *RawImage) serialize() (osbuild.Pipeline, error) {
 	copyInputs := osbuild.NewPipelineTreeInputs(inputName, p.treePipeline.Name())
 	pipeline.AddStage(osbuild.NewCopyStage(copyOptions, copyInputs, copyDevices, copyMounts))
 
+	if p.DiskCustomizations.UKIInstall != "" {
+		stages, err := p.ukiInstallStages(copyDevices, copyMounts)
+		if err != nil {
+			return osbuild.Pipeline{}, err
+		}
+		pipeline.AddStages(stages...)
+	}
+
 	treeBootFiles, buildBootFiles := splitBootFiles(p.treePipeline.platform.GetBootFiles())
 	if len(treeBootFiles) > 0 {
 		treeInputName := "root-tree"
@@ -133,6 +142,38 @@ func (p *RawImage) serialize() (osbuild.Pipeline, error) {
 	}
 
 	return pipeline, nil
+}
+
+func (p *RawImage) ukiInstallStages(devices map[string]osbuild.Device, mounts []osbuild.Mount) ([]*osbuild.Stage, error) {
+	if p.DiskCustomizations.UKIInstall != UKIInstallType2 {
+		return nil, fmt.Errorf("unsupported uki_install value %q", p.DiskCustomizations.UKIInstall)
+	}
+	uki := p.treePipeline.KernelSource
+	if uki == nil {
+		return nil, fmt.Errorf("uki_install requires a separate UKI pipeline")
+	}
+	esp, err := findESPMountpoint(p.treePipeline.PartitionTable)
+	if err != nil {
+		return nil, fmt.Errorf("cannot install Type #2 UKI: %w", err)
+	}
+	index := slices.IndexFunc(mounts, func(mount osbuild.Mount) bool {
+		return mount.Target == esp
+	})
+	if index == -1 {
+		return nil, fmt.Errorf("cannot install Type #2 UKI: no mount for ESP at %q", esp)
+	}
+	efiDir := fmt.Sprintf("mount://%s/EFI/", mounts[index].Name)
+	mkdirStage := osbuild.NewMkdirStage(&osbuild.MkdirStageOptions{Paths: []osbuild.MkdirStagePath{
+		{Path: efiDir, Parents: true, ExistOk: true},
+	}})
+	mkdirStage.Devices = devices
+	mkdirStage.Mounts = mounts
+
+	inputs := osbuild.NewPipelineTreeInputs("uki", uki.Name())
+	copyStage := osbuild.NewCopyStage(&osbuild.CopyStageOptions{Paths: []osbuild.CopyStagePath{
+		{From: "input://uki" + ukiOutputDir, To: efiDir},
+	}}, inputs, devices, mounts)
+	return []*osbuild.Stage{mkdirStage, copyStage}, nil
 }
 
 func splitBootFiles(bootFiles []platform.BootFile) (tree, build []platform.BootFile) {

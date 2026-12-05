@@ -123,6 +123,38 @@ func TestUKIStrategyValidation(t *testing.T) {
 	}
 }
 
+func TestUKIInstallValidation(t *testing.T) {
+	d := DistroFactory("fedora-42").(*distribution)
+	a, err := d.GetArch("x86_64")
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name string
+		yaml string
+		want string
+		err  string
+	}{
+		{name: "omitted", yaml: "uki_separate: true"},
+		{name: "empty", yaml: `uki_install: ""`},
+		{name: "type2", yaml: "uki_separate: true\nuki_install: type2", want: "type2"},
+		{name: "type1", yaml: "uki_separate: true\nuki_install: type1", err: `unsupported uki_install value "type1"`},
+		{name: "unknown", yaml: "uki_separate: true\nuki_install: invalid", err: `unsupported uki_install value "invalid"`},
+		{name: "without separate UKI", yaml: "uki_install: type2", err: "uki_install requires uki_separate"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var def ImageTypeYAML
+			require.NoError(t, yaml.Unmarshal([]byte(tc.yaml), &def))
+			def.Image = "disk"
+			it, err := newImageTypeFrom(d, a.(*architecture), def)
+			if tc.err != "" {
+				require.ErrorContains(t, err, tc.err)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, it.ukiInstall)
+		})
+	}
+}
+
 func TestExpandKernelOptions(t *testing.T) {
 	id := distro.ID{ImageID: "example-image", ImageVersion: "42.1"}
 	config := &distro.ImageConfig{KernelOptions: []string{

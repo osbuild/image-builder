@@ -686,6 +686,7 @@ func isoCustomizations(t ISOImageType, c *blueprint.Customizations, architecture
 
 func diskCustomizations(t *imageType) (manifest.DiskCustomizations, error) {
 	diskCust := manifest.NewDiskCustomizations()
+	diskCust.UKIInstall = t.ukiInstall
 
 	diskConfig := t.getDefaultDiskConfig()
 
