@@ -60,6 +60,7 @@ type imageType struct {
 	bootable    bool
 	ukiSeparate bool
 	ukiStrategy manifest.UKIStrategy
+	ukiInstall  string
 
 	ukiCopyModules bool
 
@@ -111,6 +112,7 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 		ukiCopyModules:             imgYAML.UKICopyModules,
 		ukiSeparate:                imgYAML.UKISeparate,
 		ukiStrategy:                imgYAML.UKIStrategy,
+		ukiInstall:                 imgYAML.UKIInstall,
 		bootISO:                    imgYAML.BootISO,
 		useLegacyAnacondaConfig:    imgYAML.UseLegacyAnacondaConfig,
 		variant:                    imgYAML.Variant,
@@ -179,6 +181,15 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 	}
 	if err := imgYAML.UKIStrategy.Validate(); err != nil {
 		return imageType{}, err
+	}
+	switch imgYAML.UKIInstall {
+	case "":
+	case manifest.UKIInstallType2:
+		if !imgYAML.UKISeparate {
+			return imageType{}, fmt.Errorf("uki_install requires uki_separate")
+		}
+	default:
+		return imageType{}, fmt.Errorf("unsupported uki_install value %q", imgYAML.UKIInstall)
 	}
 	switch imgYAML.Image {
 	case "disk":
