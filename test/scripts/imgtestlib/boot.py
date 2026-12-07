@@ -21,6 +21,7 @@ from .vm import QEMU, get_free_port, use_ovmf_variants
 
 BASE_TEST_EXEC = "check-host-config-"  # + arch
 WSL_TEST_SCRIPT = "test/scripts/wsl-entrypoint.bat"
+INITRAMFS_BOOT_TIMEOUT = 120
 # We need up to 15 minutes for full Anaconda ISO installations
 # But in some cases the CI systems are even slower, so use 1800s
 ISO_BOOT_TIMEOUT = 1800
@@ -753,6 +754,27 @@ def boot_wsl(distro, arch, image_path, config):
             runcmd_nc(cmd)
 
 
+def boot_initramfs(image_path):
+    kernel = pathlib.Path("/boot") / f"vmlinuz-{os.uname().release}"
+    if not kernel.is_file():
+        raise RuntimeError(f"Running host kernel image not found at {kernel}")
+
+    cmd = ["./test/scripts/boot-initramfs", str(kernel), image_path]
+    try:
+        result = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, timeout=INITRAMFS_BOOT_TIMEOUT, check=False)
+    except subprocess.TimeoutExpired as exc:
+        if exc.output:
+            print(exc.output.decode(errors="replace"), end="")
+        raise RuntimeError(f"Initramfs boot timed out after {INITRAMFS_BOOT_TIMEOUT}s") from exc
+
+    output = result.stdout.decode(errors="replace")
+    print(output, end="")
+    result.check_returncode()
+    if "image-builder initramfs: PASS" not in output.splitlines():
+        raise RuntimeError("Initramfs did not report a successful boot")
+
+
 # pylint: disable=too-many-branches
 @log_section("Booting image")
 def boot_image(search_path, build_config_path, keep_booted=False):
@@ -795,6 +817,8 @@ def boot_image(search_path, build_config_path, keep_booted=False):
             distro, arch, image_type, image_path, build_config_path, iso_embedded_ks_path)
     elif image_type in ("pxe-tar-xz"):
         boot_qemu_pxe(arch, image_path)
+    elif image_type == "initramfs":
+        boot_initramfs(image_path)
     elif image_type in ("ami", "ec2", "ec2-ha", "ec2-sap", "edge-ami", "cloud-ec2"):
         boot_ami(distro, arch, image_type, image_path, build_config_path)
     elif image_type in ("vhd"):

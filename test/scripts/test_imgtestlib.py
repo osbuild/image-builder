@@ -1,4 +1,5 @@
 import contextlib
+import json
 import os
 import shutil
 import subprocess as sp
@@ -53,6 +54,44 @@ def test_export_pipeline_from_build_request_missing():
 
 def test_export_pipeline_shell_flag():
     assert testlib.core.export_pipeline_shell_flag("archive") == ' --export-pipeline "archive"'
+
+
+@pytest.mark.parametrize("arch,config_name,bootable", (
+    ("x86_64", "initramfs-smoke", True),
+    ("x86_64", "empty", False),
+    ("aarch64", "initramfs-smoke", False),
+))
+def test_can_boot_initramfs(arch, config_name, bootable):
+    with open(f"test/configs/{config_name}.json", encoding="utf-8") as config_file:
+        blueprint = json.load(config_file).get("blueprint", {})
+    assert testlib.core.can_boot_test("manifest.json", {}, "initramfs", arch, "fedora-44", blueprint) == bootable
+
+
+@pytest.mark.parametrize("output,exit_code,expected_error", (
+    (b"image-builder initramfs: PASS\r\n", 0, None),
+    (b"image-builder initramfs: FAIL\r\n", 0, RuntimeError),
+    (b"image-builder initramfs: PASS\r\n", 1, sp.CalledProcessError),
+))
+def test_boot_initramfs(tmp_path, output, exit_code, expected_error):
+    build_info = {"distro": "fedora-44", "arch": "x86_64", "image-type": "initramfs"}
+    testlib.build.write_build_info(tmp_path, build_info)
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    image = tmp_path / f"{tmp_path.name}.initrd.img"
+    image.touch()
+
+    result = sp.CompletedProcess([], exit_code, stdout=output)
+    with patch("imgtestlib.boot.pathlib.Path.is_file", return_value=True), \
+         patch("imgtestlib.boot.subprocess.run", return_value=result) as mocked_run:
+        context = pytest.raises(expected_error) if expected_error else contextlib.nullcontext()
+        with context:
+            testlib.boot.boot_image(tmp_path, "test/configs/initramfs-smoke.json")
+
+    cmd = mocked_run.call_args.args[0]
+    assert cmd == ["./test/scripts/boot-initramfs", f"/boot/vmlinuz-{os.uname().release}", str(image)]
+    assert mocked_run.call_args.kwargs["timeout"] == testlib.boot.INITRAMFS_BOOT_TIMEOUT
+    if expected_error is None:
+        build_info["boot-success"] = True
+    assert testlib.build.read_build_info(tmp_path) == build_info
 
 
 def test_aws_instance_type():
