@@ -68,6 +68,10 @@ partition_table:
 
 `mount_configuration` is an enum and can hold the values `fstab`, `units`, or `none`. It dictates how the mountpoints are configured in the disk image. `fstab` will write an `/etc/fstab`, `units` will write systemd mount unit files, and `none` will do neither; leaving it up to tooling such as `systemd-gpt-auto-generator` to figure out what to mount where.
 
+`rootfs_size_multiplier` is an *optional* non-negative, finite floating point number that overrides the minimum root filesystem size, normally twice the container image size (to leave room for an in-place update). The minimum becomes the container size multiplied by this value. `0` removes the container-based minimum entirely, leaving the root filesystem sized from the requested disk/partition size and other partitioning rules (such as `grow_root_to_fill_disk`) as usual.
+
+Explicitly setting `rootfs_size_multiplier` (including to 2, the default value) also disables the hardcoded minimum directory sizes (1 GiB for `/`, 2 GiB for `/usr`) that `image-builder` otherwise enforces. Omitting the field keeps both the default multiplier and those minimums.
+
 `partition_table` is an object with the following properties:
 
 - `type`, an `enum` that can be `gpt` or `dos` and sets the partition table format to use.
