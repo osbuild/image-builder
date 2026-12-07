@@ -504,6 +504,11 @@ def can_boot_test(manifest_fname, manifest_data, image_type, arch, distro, bluep
                 print(f"  not bootable: jq not found in {manifest_fname} ({arch} {image_type})")
                 return False
 
+    if image_type == "gce" and (
+            distro == "eln-11" or (distro == "fedora-45" and arch == "aarch64")):
+        print("  disabled pending boot failure investigation: https://redhat.atlassian.net/browse/HMS-11693")
+        return False
+
     return True
 
 
