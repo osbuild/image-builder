@@ -626,6 +626,9 @@ func TestDistro_ManifestFIPSWarning(t *testing.T) {
 						// NOTE (validation-warnings): blueprint validation errors have temporarily been converted to warnings
 						assert.Contains(t, warn, fmt.Sprintf("blueprint validation failed for image type %q: customizations.fips: not supported", imgTypeName))
 						assert.Equal(t, slices.Contains(warn, msg), !common.IsBuildHostFIPSEnabled(), "FIPS warning not shown for image: distro='%s', imgTypeName='%s', archName='%s', warn='%v'", distroName, imgTypeName, archName, warn)
+					case "generic-uki":
+						// FIPS is not supported when producing a separate UKI.
+						assert.NotContains(t, warn, msg)
 					default:
 						assert.Equal(t, slices.Contains(warn, msg), !common.IsBuildHostFIPSEnabled(),
 							"FIPS warning not shown for image: distro='%s', imgTypeName='%s', archName='%s', warn='%v'", distroName, imgTypeName, archName, warn)

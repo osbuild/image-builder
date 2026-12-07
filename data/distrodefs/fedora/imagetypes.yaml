@@ -1320,6 +1320,63 @@ image_types:
     blueprint:
       supported_options: *supported_options_disk
 
+  "generic-uki":
+    <<: *generic_qcow2
+    name_aliases: []
+    uki_separate: true
+    uki_install: "type2"
+    uki_copy_modules: true
+    image_config:
+      <<: *image_config_qcow2
+      no_bls: true
+      enabled_services:
+        - "cloud-init-network.service"
+        - "cloud-config.service"
+        - "cloud-final.service"
+        - "cloud-init-local.service"
+        - "getty@tty1.service"
+    partition_table:
+      x86_64:
+        type: "gpt"
+        partitions:
+          - <<: *default_partition_table_part_efi
+            size: "512 MiB"
+          - *default_partition_table_part_root
+    package_sets:
+      os:
+        - include:
+            - "chrony"
+            - "cloud-utils-growpart"
+            - "fedora-release-cloud"
+            - "langpacks-en"
+            - "NetworkManager"
+            - "openssh-server"
+            - "sudo"
+            - "systemd"
+            - "systemd-boot-unsigned-x64"
+      uki:
+        - include:
+            - "dracut"
+            - "dracut-config-generic"
+            - "fedora-release"
+            - "systemd-boot-unsigned-x64"
+            - "systemd-ukify"
+    platforms:
+      - arch: "x86_64"
+        uefi_vendor: "fedora"
+        image_format: "qcow2"
+        qcow2_compat: "1.1"
+        bootloader: "systemd"
+        build_packages:
+          uefi:
+            - "systemd-udev"
+    platforms_override:
+      conditions:
+        "Fedora before 45":
+          when:
+            version_less_than: "45"
+          override: []
+
   "generic-ami":
     <<: *generic_qcow2
     name_aliases: ["ami", "aws"]
