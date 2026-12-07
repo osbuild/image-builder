@@ -21,6 +21,7 @@
           "generic-qcow2": "aws/fedora-44-x86_64-kvm",
           "cloud-qcow2": "aws/fedora-44-x86_64-kvm",
           "image-installer": "aws/fedora-44-x86_64-kvm",
+          "initramfs": "aws/fedora-44-x86_64-kvm",
           "minimal-installer": "aws/fedora-44-x86_64-kvm",
           "network-installer": "aws/fedora-44-x86_64-kvm",
           "everything-network-installer": "aws/fedora-44-x86_64-kvm",

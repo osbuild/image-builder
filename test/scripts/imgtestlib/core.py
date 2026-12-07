@@ -36,6 +36,7 @@ CAN_BOOT_TEST = {
         "raw", "vmdk",
         "wsl", "generic-wsl",
         "generic-iso",
+        "initramfs",
     ]
 }
 
@@ -443,6 +444,10 @@ def read_manifest(build_path: str) -> Dict:
 def can_boot_test(manifest_fname, manifest_data, image_type, arch, distro, blueprint):
     if image_type not in CAN_BOOT_TEST.get("*", []) + CAN_BOOT_TEST.get(arch, []):
         return False
+
+    if image_type == "initramfs":
+        # smoke blueprint provides a /init that reports the test result.
+        return (blueprint or {}).get("name") == "initramfs-smoke"
 
     if "rhivos" in distro:
         print(f"  not bootable: distro {distro} isn't supported for boot testing yet")
