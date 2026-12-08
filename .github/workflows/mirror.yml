@@ -1,0 +1,27 @@
+name: Mirror external images
+
+# Mirror external images into the org registry under immutable date tags
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Run every 2 weeks (1st and 15th of each month) at midnight UTC
+    - cron: '0 0 1,15 * *'
+
+permissions: {}
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: "Install tools"
+        run: sudo apt-get update && sudo apt-get install -y skopeo jq
+
+      - name: "Mirror"
+        env:
+          QUAY_USER: ${{ secrets.QUAY_USER }}
+          QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+        run: tools/mirror.sh
