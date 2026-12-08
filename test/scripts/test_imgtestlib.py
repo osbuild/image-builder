@@ -94,6 +94,40 @@ def test_boot_initramfs(tmp_path, output, exit_code, expected_error):
     assert testlib.build.read_build_info(tmp_path) == build_info
 
 
+@pytest.mark.parametrize("booted_uki", (True, False))
+def test_boot_generic_uki(tmp_path, booted_uki):
+    build_info = {"distro": "fedora-45", "arch": "x86_64", "image-type": "generic-uki"}
+    testlib.build.write_build_info(tmp_path, build_info)
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    image = tmp_path / f"{tmp_path.name}.qcow2"
+    image.touch()
+
+    release = "7.3.0-1.fc45.x86_64"
+    root_uuid = "11111111-1111-1111-1111-111111111111"
+    uki = f"/boot/efi/EFI/Linux/fedora-{release}.efi" if booted_uki else "/boot/efi/EFI/BOOT/BOOTX64.EFI"
+    with (
+        patch("imgtestlib.boot.make_check_host_config"),
+        patch("imgtestlib.boot.create_ssh_key", return_value=contextlib.nullcontext(("private", "public"))),
+        patch("imgtestlib.boot.make_cloud_init", return_value=contextlib.nullcontext("seed.img")),
+        patch("imgtestlib.boot.qemu_cmd_scp_and_run"),
+        patch("imgtestlib.boot.QEMU") as qemu,
+    ):
+        vm = qemu.return_value.__enter__.return_value
+        vm.run.side_effect = [
+            sp.CompletedProcess([], 0, stdout=output)
+            for output in ("Product: systemd-boot 262", release, uki, root_uuid, f"root=UUID={root_uuid}", "")
+        ]
+        context = contextlib.nullcontext() if booted_uki else pytest.raises(RuntimeError, match="Type #2 UKI")
+        with context:
+            testlib.boot.boot_image(tmp_path, "test/configs/empty.json")
+
+    vm.start.assert_called_once_with(use_ovmf=True)
+    if booted_uki:
+        vm.run.assert_any_call(("test", "-d", f"/usr/lib/modules/{release}/kernel"), user="osbuild", keyfile="private")
+        build_info["boot-success"] = True
+    assert testlib.build.read_build_info(tmp_path) == build_info
+
+
 def test_aws_instance_type():
     assert testlib.boot.aws_instance_type("x86_64") == "t3.small"
     assert testlib.boot.aws_instance_type("aarch64") == "t4g.medium"

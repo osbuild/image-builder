@@ -297,7 +297,28 @@ def qemu_cmd_scp_and_run(vm, cmd, privkey_path):
     return vm.run(vmcmd, user="osbuild", keyfile=privkey_path)
 
 
-def boot_qemu(arch, image_path, config_file, keep_booted=False):
+def check_uki_boot(vm, privkey_path):
+    def run(*args):
+        return vm.run(args, user="osbuild", keyfile=privkey_path).stdout.strip()
+
+    status = run("sudo", "-n", "bootctl", "--no-pager", "status")
+    if not re.search(r"^\s*Product:\s+systemd-boot(?:\s|$)", status, re.MULTILINE):
+        raise RuntimeError("The guest did not boot through systemd-boot")
+
+    kernel_release = run("uname", "-r")
+    uki = pathlib.PurePosixPath(run("sudo", "-n", "bootctl", "--print-stub-path"))
+    if not str(uki.parent).lower().endswith("/efi/linux") or not uki.name.endswith(f"-{kernel_release}.efi"):
+        raise RuntimeError(f"Booted kernel {kernel_release} did not come from the expected Type #2 UKI: {uki}")
+
+    root_uuid = run("findmnt", "--noheadings", "--output", "UUID", "/")
+    cmdline = run("cat", "/proc/cmdline").split()
+    if not root_uuid or f"root=UUID={root_uuid}" not in cmdline:
+        raise RuntimeError(f"The mounted root UUID {root_uuid!r} does not match the kernel command line")
+
+    run("test", "-d", f"/usr/lib/modules/{kernel_release}/kernel")
+
+
+def boot_qemu(arch, image_path, config_file, keep_booted=False, *, uki=False):
     cmd = [BASE_TEST_EXEC+arch, config_file]
     make_check_host_config(arch)
     with contextlib.ExitStack() as cm:
@@ -307,6 +328,9 @@ def boot_qemu(arch, image_path, config_file, keep_booted=False):
         cloud_init_args = ["-drive", f"file={cloud_init},if=virtio,format=raw,readonly=on"]
         with QEMU(uncompressed_image_path, arch=arch, extra_args=cloud_init_args) as vm:
             try:
+                if uki:
+                    vm.start(use_ovmf=True)
+                    check_uki_boot(vm, privkey_path)
                 qemu_cmd_scp_and_run(vm, cmd, privkey_path)
             finally:
                 if keep_booted:
@@ -805,7 +829,9 @@ def boot_image(search_path, build_config_path, keep_booted=False):
         return
 
     print(f"Testing image at {image_path}")
-    if image_type in ("qcow2", "generic-qcow2", "cloud-qcow2", "raw", "vmdk"):
+    if image_type == "generic-uki":
+        boot_qemu(arch, image_path, build_config_path, keep_booted=keep_booted, uki=True)
+    elif image_type in ("qcow2", "generic-qcow2", "cloud-qcow2", "raw", "vmdk"):
         # Not all qcow2 types can be boot-tested, for example `server-qcow2` uses
         # initial-setup and this blocks the boot.
         boot_qemu(arch, image_path, build_config_path, keep_booted=keep_booted)
