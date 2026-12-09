@@ -21,9 +21,11 @@ func (p *RHEL) GetBuildPackages() []string {
 	}
 	if p.Major >= 8 {
 		packages = append(packages,
-			"systemd",         // systemd-tmpfiles and systemd-sysusers
-			"platform-python", // osbuild
+			"systemd", // systemd-tmpfiles and systemd-sysusers
 		)
+	}
+	if p.Major >= 8 && p.Major < 11 {
+		packages = append(packages, "platform-python") // osbuild
 	}
 
 	if p.Major < 9 {

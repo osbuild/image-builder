@@ -12,8 +12,10 @@ func (c *CentOS) String() string {
 
 func (c *CentOS) GetBuildPackages() []string {
 	packages := []string{
-		"glibc",           // ldconfig
-		"platform-python", // osbuild
+		"glibc", // ldconfig
+	}
+	if c.Version < 11 {
+		packages = append(packages, "platform-python") // osbuild
 	}
 	if c.Version >= 8 {
 		packages = append(packages,
