@@ -2,6 +2,7 @@ package oci
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"time"
 
@@ -19,6 +20,7 @@ type LaunchOptions struct {
 	ShapeConfig        *core.LaunchInstanceShapeConfigDetails
 	AvailabilityDomain string
 	SSHAuthorizedKeys  string
+	UserData           string
 	DisplayName        string
 }
 
@@ -54,6 +56,9 @@ func (c *Client) LaunchInstance(ctx context.Context, opts LaunchOptions) (string
 	metadata := map[string]string{}
 	if opts.SSHAuthorizedKeys != "" {
 		metadata["ssh_authorized_keys"] = opts.SSHAuthorizedKeys
+	}
+	if opts.UserData != "" {
+		metadata["user_data"] = base64.StdEncoding.EncodeToString([]byte(opts.UserData))
 	}
 
 	details := core.LaunchInstanceDetails{

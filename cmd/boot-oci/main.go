@@ -31,6 +31,22 @@ type resources struct {
 	PublicIP   string  `json:"public-ip,omitempty"`
 }
 
+// readUserData returns the contents of the --user-data file, or "" if unset.
+func readUserData(flags *pflag.FlagSet) (string, error) {
+	path, err := flags.GetString("user-data")
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		return "", nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("cannot read user-data %q: %w", path, err)
+	}
+	return string(data), nil
+}
+
 func doSetup(c *ocicloud.Client, flags *pflag.FlagSet, res *resources) error {
 	ctx := context.Background()
 
@@ -66,11 +82,16 @@ func doSetup(c *ocicloud.Client, flags *pflag.FlagSet, res *resources) error {
 	if err != nil {
 		return err
 	}
+	userData, err := readUserData(flags)
+	if err != nil {
+		return err
+	}
 
 	opts := ocicloud.LaunchOptions{
 		CompartmentID: compartment,
 		SubnetID:      subnetID,
 		ImageID:       imageID,
+		UserData:      userData,
 	}
 	if shape == "" {
 		opts.Shape, opts.ShapeConfig, err = ocicloud.DefaultShape(arch)
@@ -325,6 +346,7 @@ func addBootFlags(cmd *cobra.Command) {
 	cmd.Flags().String("shape", "", "instance shape (optional; default from --arch)")
 	cmd.Flags().String("shape-config", "", `flex shape JSON, e.g. {"ocpus": 1, "memoryInGBs": 4}`)
 	cmd.Flags().String("ssh-authorized-keys-file", "", "path to SSH public key file (required for setup and run)")
+	cmd.Flags().String("user-data", "", "path to a cloud-init user-data file")
 }
 
 func setupCLI() *cobra.Command {

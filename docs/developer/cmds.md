@@ -198,6 +198,7 @@ go run ./cmd/boot-oci setup \
   --image "${IMAGE_OCID}" \
   --arch "${IMAGE_ARCHITECTURE}" \
   --ssh-authorized-keys-file "${PATH_TO_SSH_PUBLIC_KEY}" \
+  --user-data ./user-data.yaml \
   -r "${TMP_RESOURCE_FILE}"
 ```
 where:
@@ -214,6 +215,18 @@ where:
   example `/tmp/oci-boot.json`).
 
 OCI credentials are read from `~/.oci/config`.
+
+For example, create `user-data.yaml` with an SSH user:
+
+```yaml
+#cloud-config
+users:
+  - name: example-user
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAA... replace-with-your-public-key
+```
 
 The command launches an instance, waits until it is running, and prints its
 public IP. Optional `--shape` and `--shape-config` override the default flex
@@ -241,13 +254,16 @@ go run ./cmd/boot-oci run \
   --username opc \
   --ssh-privkey "${PATH_TO_SSH_PRIVATE_KEY}" \
   --ssh-authorized-keys-file "${PATH_TO_SSH_PUBLIC_KEY}" \
+  --user-data ./user-data.yaml \
   ./check-host-config-x86_64 ./test/configs/empty.json
 ```
 
 This calls the same launch path as `setup`, SSHs into the instance using
 `${PATH_TO_SSH_PRIVATE_KEY}`, uploads the executable and its arguments, runs
 them, and then terminates the instance. `${PATH_TO_SSH_PUBLIC_KEY}` is sent
-to OCI at launch; the private key never leaves the host running `boot-oci`.
+to OCI at launch. User-data is base64-encoded as required by OCI and passed in
+the `user_data` metadata field; the private key never leaves the host running
+`boot-oci`.
 
 ### GCP
 
