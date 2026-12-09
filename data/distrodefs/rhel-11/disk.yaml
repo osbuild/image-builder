@@ -256,12 +256,12 @@
       - "rhnsd"
       - "usb_modeswitch"
     conditions:
-      "add insights client on rhel":
+      "add rhc on rhel":
         when:
           distro_name: "rhel"
         append:
           include:
-            - "insights-client"
+            - "rhc"
       "x86_64 alone supports rngd":
         when:
           arch: "x86_64"
@@ -389,12 +389,12 @@ image_types:
             - "rng-tools"
             - "udisks2"
           conditions:
-            "add insights pkgs on rhel":
+            "add pkgs on rhel":
               when:
                 distro_name: "rhel"
               append:
                 include:
-                  - "insights-client"
+                  - "rhc"
                   - "subscription-manager-cockpit"
     blueprint:
       supported_options: *supported_options_disk
@@ -791,12 +791,12 @@ image_types:
             # system-reinstall-bootc Recommends podman; AMI/EC2 does not need it preinstalled
             - "podman"
           conditions:
-            "add insights client on rhel":
+            "add rhc on rhel":
               when:
                 distro_name: "rhel"
               append:
                 include:
-                  - "insights-client"
+                  - "rhc"
     blueprint:
       supported_options: *supported_options_disk
 
@@ -954,11 +954,11 @@ image_types:
             # RHBZ#2075815
             - "qemu-guest-agent"
           conditions:
-            "add insights client on rhel":
+            "add rhc on rhel":
               when:
                 distro_name: "rhel"
               append:
                 include:
-                  - "insights-client"
+                  - "rhc"
     blueprint:
       supported_options: *supported_options_disk
