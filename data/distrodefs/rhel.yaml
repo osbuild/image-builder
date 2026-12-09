@@ -18,7 +18,6 @@ distros:
       name: "org.osbuild.rhel{{.MajorVersion}}{{.MinorVersion}}0"
       build_packages: &rhel11_runner_build_packages
         - "glibc"  # ldconfig
-        - "platform-python"  # osbuild
         - "systemd"  # systemd-tmpfiles and systemd-sysusers
         - "python3"  # osbuild stages
     conditions:
