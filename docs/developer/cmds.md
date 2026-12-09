@@ -268,6 +268,32 @@ where `${IMAGE_NAME}` is the image name in the project (not a file path).
 Credentials use Application Default Credentials or `--credentials` for a
 service account JSON file.
 
+The user is provisioned by a startup script, which requires the Google guest
+agent in the image. For images that use cloud-init instead (for example
+`gce-3p`), pass a cloud-init user-data file with `--user-data`:
+```bash
+go run ./cmd/boot-gcp setup \
+  --project "${GCP_PROJECT}" \
+  --zone "${GCP_ZONE}" \
+  --subnet "${GCP_SUBNET}" \
+  --image "${IMAGE_NAME}" \
+  --arch "${IMAGE_ARCHITECTURE}" \
+  --username osbuild \
+  --ssh-pubkey "${PATH_TO_SSH_PUBLIC_KEY}" \
+  --user-data "${PATH_TO_USER_DATA}" \
+  -r "${TMP_RESOURCE_FILE}"
+```
+The contents of `${PATH_TO_USER_DATA}` are set as the instance's `user-data`
+metadata unchanged, and must configure the user with an SSH key, for example:
+```yaml
+#cloud-config
+users:
+  - name: osbuild
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ssh-rsa AAAA...
+```
+
 Resource IDs are written to `--resourcefile` / `-r`. Tear down with:
 ```bash
 go run ./cmd/boot-gcp teardown -r "${TMP_RESOURCE_FILE}"
