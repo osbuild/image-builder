@@ -29,6 +29,7 @@ type Distro uint64
 
 const (
 	DISTRO_NULL Distro = iota
+	DISTRO_EL11
 	DISTRO_EL10
 	DISTRO_EL9
 	DISTRO_EL8
@@ -40,6 +41,7 @@ const (
 
 var distroNames = map[Distro]string{
 	DISTRO_NULL:   "unset",
+	DISTRO_EL11:   "rhel-11",
 	DISTRO_EL10:   "rhel-10",
 	DISTRO_EL9:    "rhel-9",
 	DISTRO_EL8:    "rhel-8",
