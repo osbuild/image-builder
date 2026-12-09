@@ -163,6 +163,7 @@ func TestCobraCmdlineVerbose(t *testing.T) {
 
 type fakeAwsUploader struct {
 	checkCalls int
+	provider   string
 
 	region, bucket, ami string
 	opts                *awscloud.UploaderOptions
@@ -188,7 +189,11 @@ func (fa *fakeAwsUploader) UploadAndRegister(r io.Reader, size uint64, status io
 	if fa.uploadAndRegisterErr != nil {
 		return nil, fa.uploadAndRegisterErr
 	}
-	return &cloud.UploadResult{Provider: "aws"}, nil
+	provider := fa.provider
+	if provider == "" {
+		provider = "aws"
+	}
+	return &cloud.UploadResult{Provider: provider}, nil
 }
 
 func TestHandleAWSFlags(t *testing.T) {

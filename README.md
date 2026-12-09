@@ -198,6 +198,18 @@ $ image-builder build ami --distro centos-9 \
 Images can also be uploaded with the `image-builder upload` command
 after they are built.
 
+For example, upload and register an OCI custom image using credentials from
+the standard OCI configuration:
+
+```console
+$ image-builder upload --to=oci \
+    --oci-bucket example-bucket \
+    --oci-namespace example-namespace \
+    --oci-compartment-id ocid1.compartment.oc1..example \
+    --oci-image-name my-image \
+    image.qcow2
+```
+
 
 
 ### Filtering

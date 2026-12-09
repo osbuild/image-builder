@@ -295,6 +295,10 @@ func uploadFlags(cmd *cobra.Command) {
 	flagSet.String("azure-subscription", "", "Azure subscription ID (only for --to=azure)")
 	flagSet.String("azure-resource-group", "", "Azure resource group (only for --to=azure)")
 	flagSet.String("azure-image-name", "", "name for the uploaded image (only for --to=azure)")
+	flagSet.String("oci-bucket", "", "target Object Storage bucket name (only for --to=oci)")
+	flagSet.String("oci-namespace", "", "target Object Storage namespace (only for --to=oci)")
+	flagSet.String("oci-compartment-id", "", "target compartment OCID (only for --to=oci)")
+	flagSet.String("oci-image-name", "", "name for the custom image (only for --to=oci)")
 	flagSet.String("arch", "", "upload for the given architecture")
 	flagSet.String("format", "", "output in a specific format (yaml, json)")
 
@@ -308,7 +312,9 @@ instance profiles. Use --aws-profile to select a named profile.
 For Azure uploads, omit both --azure-client-id and --azure-client-secret to use
 Azure CLI credentials after authenticating with az login. For service principal
 authentication, provide --azure-client-id, --azure-client-secret, and --azure-tenant.
-The tenant is optional with Azure CLI credentials.`
+The tenant is optional with Azure CLI credentials.
+
+For OCI uploads, credentials are read from the standard OCI configuration.`
 
 func setupUploadCmd() *cobra.Command {
 	uploadCmd := &cobra.Command{
