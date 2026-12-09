@@ -139,17 +139,11 @@
     additional_dracut_modules:
       - "nvdimm"  # non-volatile DIMM firmware (provides nfit, cuse, and nd_e820)
       - "net-lib"
+      - "dbus-broker"
     additional_drivers:
       - "ipmi_devintf"
       - "ipmi_msghandler"
     default_menu: 1
-    lorax_template_package: lorax-templates-rhel
-    lorax_templates:
-      - path: 80-rhel/runtime-postinstall.tmpl
-      - path: 80-rhel/runtime-cleanup.tmpl
-        after_dracut: true
-    lorax_logos_package: fedora-eln-logos
-    lorax_release_package: fedora-eln-release
     install_weak_deps: true
 
   anaconda_installer_pkgset: &anaconda_installer_pkgset
