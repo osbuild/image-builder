@@ -8,6 +8,10 @@ type RHEL struct {
 }
 
 func (r *RHEL) String() string {
+	if r.Major >= 11 {
+		// RHEL 11 and newer runners use two digits for the minor version.
+		return fmt.Sprintf("org.osbuild.rhel%d%02d", r.Major, r.Minor)
+	}
 	return fmt.Sprintf("org.osbuild.rhel%d%d", r.Major, r.Minor)
 }
 
