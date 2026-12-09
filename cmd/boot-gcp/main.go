@@ -67,6 +67,22 @@ func readSSHPublicKey(flags *pflag.FlagSet) (string, error) {
 	return string(keys), nil
 }
 
+// readUserData returns the contents of the --user-data file, or "" if unset.
+func readUserData(flags *pflag.FlagSet) (string, error) {
+	path, err := flags.GetString("user-data")
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		return "", nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("cannot read user-data %q: %w", path, err)
+	}
+	return string(data), nil
+}
+
 func doSetup(client *gcp.GCP, flags *pflag.FlagSet, res *resources) error {
 	ctx := context.Background()
 
@@ -129,6 +145,10 @@ func doSetup(client *gcp.GCP, flags *pflag.FlagSet, res *resources) error {
 	if err != nil {
 		return err
 	}
+	userData, err := readUserData(flags)
+	if err != nil {
+		return err
+	}
 
 	if client.GetProjectID() == "" {
 		return fmt.Errorf("GCP project is unknown: set --project or use credentials that include project_id")
@@ -140,6 +160,7 @@ func doSetup(client *gcp.GCP, flags *pflag.FlagSet, res *resources) error {
 		ImageName:     image,
 		MachineType:   machineType,
 		StartupScript: startupScript,
+		UserData:      userData,
 		Network:       network,
 		Subnetwork:    subnet,
 		InstanceName:  instanceName,
@@ -354,6 +375,7 @@ func setupCLI() *cobra.Command {
 	setupCmd.Flags().String("network", "", "VPC network URL or name (default VPC if empty)")
 	setupCmd.Flags().String("subnet", "", "subnet name or URL (discovered in the zone region if empty)")
 	setupCmd.Flags().String("instance-name", "", "VM name (generated if empty)")
+	setupCmd.Flags().String("user-data", "", "path to a cloud-init user-data file (passed through unchanged)")
 	for _, flag := range []string{"project", "image", "arch", "ssh-pubkey", "username"} {
 		exitCheck(setupCmd.MarkFlagRequired(flag))
 	}
@@ -387,6 +409,7 @@ func setupCLI() *cobra.Command {
 	runCmd.Flags().String("network", "", "VPC network URL or name (default VPC if empty)")
 	runCmd.Flags().String("subnet", "", "subnet name or URL (discovered in the zone region if empty)")
 	runCmd.Flags().String("instance-name", "", "VM name (generated if empty)")
+	runCmd.Flags().String("user-data", "", "path to a cloud-init user-data file (passed through unchanged)")
 	for _, flag := range []string{"project", "image", "arch", "username", "ssh-privkey", "ssh-pubkey"} {
 		exitCheck(runCmd.MarkFlagRequired(flag))
 	}

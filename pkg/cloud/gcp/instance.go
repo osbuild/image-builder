@@ -32,6 +32,7 @@ type BootInstanceOptions struct {
 	ImageName     string
 	MachineType   string
 	StartupScript string
+	UserData      string // cloud-init user-data, set as the "user-data" metadata key
 	Network       string
 	Subnetwork    string
 	InstanceName  string
@@ -297,9 +298,12 @@ func (g *GCP) insertBootInstance(ctx context.Context, zone string, inst *BootIns
 
 	metadata := &computepb.Metadata{}
 	if opts.StartupScript != "" {
-		metadata.Items = []*computepb.Items{
-			{Key: common.ToPtr("startup-script"), Value: common.ToPtr(opts.StartupScript)},
-		}
+		metadata.Items = append(metadata.Items,
+			&computepb.Items{Key: common.ToPtr("startup-script"), Value: common.ToPtr(opts.StartupScript)})
+	}
+	if opts.UserData != "" {
+		metadata.Items = append(metadata.Items,
+			&computepb.Items{Key: common.ToPtr("user-data"), Value: common.ToPtr(opts.UserData)})
 	}
 
 	req := &computepb.InsertInstanceRequest{
