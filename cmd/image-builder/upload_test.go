@@ -128,6 +128,47 @@ func TestUploadWithAWSMock(t *testing.T) {
 	}
 }
 
+func TestUploadWithOCIMock(t *testing.T) {
+	fakeImageFilePath := filepath.Join(t.TempDir(), "fake-disk.qcow2")
+	require.NoError(t, os.WriteFile(fakeImageFilePath, []byte("fake image"), 0600))
+
+	var bucket, namespace, compartmentID, imageName string
+	uploader := fakeAwsUploader{provider: "oci"}
+	restore := main.MockOCICloudNewUploader(func(gotBucket, gotNamespace, gotCompartmentID, gotImageName string) (cloud.Uploader, error) {
+		bucket = gotBucket
+		namespace = gotNamespace
+		compartmentID = gotCompartmentID
+		imageName = gotImageName
+		return &uploader, nil
+	})
+	defer restore()
+
+	var stdout, stderr bytes.Buffer
+	restore = main.MockOsStdout(&stdout)
+	defer restore()
+	restore = main.MockOsStderr(&stderr)
+	defer restore()
+	restore = main.MockOsArgs([]string{
+		"upload",
+		"--to=oci",
+		"--oci-bucket=bucket",
+		"--oci-namespace=namespace",
+		"--oci-compartment-id=compartment",
+		"--oci-image-name=image",
+		"--format=json",
+		fakeImageFilePath,
+	})
+	defer restore()
+
+	require.NoError(t, main.Run())
+	assert.Equal(t, "bucket", bucket)
+	assert.Equal(t, "namespace", namespace)
+	assert.Equal(t, "compartment", compartmentID)
+	assert.Equal(t, "image", imageName)
+	assert.Equal(t, "fake image", uploader.uploadAndRegisterRead.String())
+	assert.Contains(t, stdout.String(), `"provider": "oci"`)
+}
+
 func TestUploadWithAWSBootMode(t *testing.T) {
 	fakeDiskContent := "fake-raw-img"
 
@@ -201,6 +242,14 @@ func TestUploadCmdlineErrors(t *testing.T) {
 		{
 			[]string{"--to=aws", "--aws-ami-name=1", "--aws-bucket=2"},
 			`missing upload configuration: ["--aws-region"]`,
+		},
+		{
+			[]string{"--to=oci"},
+			`missing all upload configuration: ["--oci-bucket" "--oci-namespace" "--oci-compartment-id" "--oci-image-name"]`,
+		},
+		{
+			[]string{"--to=oci", "--oci-bucket=1", "--oci-namespace=2"},
+			`missing upload configuration: ["--oci-compartment-id" "--oci-image-name"]`,
 		},
 	} {
 		t.Run(strings.Join(tc.cmdline, ","), func(t *testing.T) {

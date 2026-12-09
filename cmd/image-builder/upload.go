@@ -20,6 +20,7 @@ import (
 	"github.com/osbuild/image-builder/pkg/cloud/azure"
 	"github.com/osbuild/image-builder/pkg/cloud/ibmcloud"
 	"github.com/osbuild/image-builder/pkg/cloud/libvirt"
+	"github.com/osbuild/image-builder/pkg/cloud/ocicloud"
 	"github.com/osbuild/image-builder/pkg/cloud/openstack"
 	"github.com/osbuild/image-builder/pkg/platform"
 	"github.com/osbuild/image-builder/pkg/progress"
@@ -41,6 +42,7 @@ var (
 	libvirtNewUploader   = libvirt.NewUploader
 	openstackNewUploader = openstack.NewUploader
 	ibmNewUploader       = ibmcloud.NewUploader
+	ociNewUploader       = ocicloud.NewUploader
 )
 
 func uploadImageWithProgress(uploader cloud.Uploader, pbar progress.ProgressBar, imagePath string) (*cloud.UploadResult, error) {
@@ -105,10 +107,41 @@ func uploaderFor(cmd *cobra.Command, typeOrCloud string, targetArch string, boot
 		return uploaderForCmdIbmCloud(cmd, targetArch, bootMode)
 	case "azure":
 		return uploaderForCmdAzure(cmd, targetArch, bootMode, imagePath)
+	case "oci":
+		return uploaderForCmdOCI(cmd)
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUploadTypeUnsupported, typeOrCloud)
 	}
 
+}
+
+func uploaderForCmdOCI(cmd *cobra.Command) (cloud.Uploader, error) {
+	flagNames := []string{"oci-bucket", "oci-namespace", "oci-compartment-id", "oci-image-name"}
+	values := make(map[string]string, len(flagNames))
+	var missing []string
+	for _, flagName := range flagNames {
+		value, err := cmd.Flags().GetString(flagName)
+		if err != nil {
+			return nil, err
+		}
+		values[flagName] = value
+		if value == "" {
+			missing = append(missing, fmt.Sprintf("--%s", flagName))
+		}
+	}
+	if len(missing) > 0 {
+		if len(missing) == len(flagNames) {
+			return nil, fmt.Errorf("%w: %q", ErrUploadConfigNotProvided, missing)
+		}
+		return nil, fmt.Errorf("%w: %q", ErrMissingUploadConfig, missing)
+	}
+
+	return ociNewUploader(
+		values["oci-bucket"],
+		values["oci-namespace"],
+		values["oci-compartment-id"],
+		values["oci-image-name"],
+	)
 }
 
 func uploaderForCmdAWS(cmd *cobra.Command, targetArchStr string, bootMode *platform.BootMode) (cloud.Uploader, error) {

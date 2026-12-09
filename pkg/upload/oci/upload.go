@@ -3,6 +3,7 @@ package oci
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"time"
@@ -36,6 +37,25 @@ type Client struct {
 func (c Client) Upload(objectName, bucketName, namespace string, file *os.File) error {
 	err := c.uploadToBucket(objectName, bucketName, namespace, file)
 	return err
+}
+
+// UploadStream uploads a stream into objectName under bucketName in namespace.
+func (c Client) UploadStream(objectName, bucketName, namespace string, r io.Reader) error {
+	req := transfer.UploadStreamRequest{
+		UploadRequest: transfer.UploadRequest{
+			NamespaceName:       common.String(namespace),
+			BucketName:          common.String(bucketName),
+			ObjectName:          common.String(objectName),
+			ObjectStorageClient: &c.storageClient,
+		},
+		StreamReader: r,
+	}
+
+	_, err := transfer.NewUploadManager().UploadStream(context.Background(), req)
+	if err != nil {
+		return fmt.Errorf("failed to upload the stream to object %s: %w", objectName, err)
+	}
+	return nil
 }
 
 // Creates an image from an existing storage object, deletes the storage object
