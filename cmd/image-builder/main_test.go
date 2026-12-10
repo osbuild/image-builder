@@ -570,6 +570,34 @@ func TestBuildIntegrationHappy(t *testing.T) {
 	assertJsonContains(t, string(manifest), `"image":{"name":"resolved-cnt-registry.gitlab.com/redhat/services/products/image-builder/ci/osbuild-composer/fedora-minimal"`)
 }
 
+func TestManifestSBOMFileNames(t *testing.T) {
+	mockSBOMManifestGeneration(t)
+	for _, imageType := range []string{"image-installer", "qcow2"} {
+		t.Run(imageType, func(t *testing.T) {
+			outputDir := t.TempDir()
+			t.Cleanup(main.MockOsStdout(io.Discard))
+			t.Cleanup(main.MockOsArgs([]string{
+				"manifest", imageType, "--arch", "x86_64", "--distro", "centos-9",
+				"--with-sbom", "--output-dir", outputDir,
+			}))
+			require.NoError(t, main.Run())
+			basename := "centos-9-" + imageType + "-x86_64"
+			want := []string{basename + ".image-os.spdx.json", basename + ".buildroot-build.spdx.json"}
+			if imageType == "image-installer" {
+				want = append(want, basename+".image-anaconda-tree.spdx.json")
+			}
+			assert.ElementsMatch(t, want, dirRelative(t, outputDir))
+		})
+	}
+}
+
+func mockSBOMManifestGeneration(t *testing.T) {
+	t.Helper()
+	t.Cleanup(main.MockManifestgenDepsolver(fakeDepsolve))
+	t.Cleanup(main.MockManifestgenContainerResolver(fakeContainerResolver))
+	t.Cleanup(main.MockNewRepoRegistry(testrepos.New))
+}
+
 func TestBuildIntegrationArgs(t *testing.T) {
 	restore := main.MockManifestgenDepsolver(fakeDepsolve)
 	defer restore()
@@ -1682,6 +1710,41 @@ func TestResolveExtras(t *testing.T) {
 	assert.EqualError(t, err, `unknown extra "sysext:nonexistent"`)
 }
 
+func TestBuildSBOMWithExtra(t *testing.T) {
+	t.Cleanup(main.MockManifestgenDepsolver(fakeDepsolve))
+	t.Cleanup(main.MockManifestgenContainerResolver(fakeContainerResolver))
+	defsDir, repoDir := writeTestDistro(t)
+	basename := "testdistro-1-container-" + arch.Current().String()
+	want := []string{
+		basename + ".image-os.spdx.json",
+		basename + ".buildroot-build.spdx.json",
+	}
+	for _, extra := range []bool{false, true} {
+		t.Run(fmt.Sprintf("extra=%t", extra), func(t *testing.T) {
+			outputDir := t.TempDir()
+			t.Cleanup(main.MockOsStdout(io.Discard))
+			args := []string{
+				"build", "container", "--distro", "testdistro-1",
+				"--force-defs-dir", defsDir, "--force-repo-dir", repoDir,
+				"--cache", t.TempDir(), "--output-dir", outputDir, "--with-sbom",
+			}
+			if extra {
+				args = append(args, "--with-extra", "sysext:nginx")
+			}
+			t.Cleanup(main.MockOsArgs(args))
+			testutil.MockCommand(t, "osbuild", makeFakeOsbuildMultiExportScript())
+			require.NoError(t, main.Run())
+			var got []string
+			for _, name := range dirRelative(t, outputDir) {
+				if strings.HasSuffix(name, ".spdx.json") {
+					got = append(got, name)
+				}
+			}
+			assert.ElementsMatch(t, want, got)
+		})
+	}
+}
+
 func TestBuildWithExtraRejectsEarlyOnUnknown(t *testing.T) {
 	restore := main.MockNewRepoRegistry(testrepos.New)
 	defer restore()
@@ -1741,16 +1804,9 @@ done
 `
 }
 
-func TestBuildWithExtrasMultipleOutputs(t *testing.T) {
-	restore := main.MockManifestgenDepsolver(fakeDepsolve)
-	defer restore()
-
-	restore = main.MockManifestgenContainerResolver(fakeContainerResolver)
-	defer restore()
-
-	defsDir := t.TempDir()
-	repoDir := t.TempDir()
-
+func writeTestDistro(t *testing.T) (defsDir, repoDir string) {
+	t.Helper()
+	defsDir, repoDir = t.TempDir(), t.TempDir()
 	distroYAML := `---
 distros:
   - name: testdistro-1
@@ -1805,6 +1861,17 @@ image_types:
 	require.NoError(t, err)
 	err = os.WriteFile(filepath.Join(repoDir, "testdistro-1.json"), []byte(repoJSON), 0600)
 	require.NoError(t, err)
+	return defsDir, repoDir
+}
+
+func TestBuildWithExtrasMultipleOutputs(t *testing.T) {
+	restore := main.MockManifestgenDepsolver(fakeDepsolve)
+	defer restore()
+
+	restore = main.MockManifestgenContainerResolver(fakeContainerResolver)
+	defer restore()
+
+	defsDir, repoDir := writeTestDistro(t)
 
 	var fakeStdout bytes.Buffer
 	restore = main.MockOsStdout(&fakeStdout)
@@ -1827,7 +1894,7 @@ image_types:
 	script := makeFakeOsbuildMultiExportScript()
 	testutil.MockCommand(t, "osbuild", script)
 
-	err = main.Run()
+	err := main.Run()
 	require.NoError(t, err)
 
 	currentArch := arch.Current().String()

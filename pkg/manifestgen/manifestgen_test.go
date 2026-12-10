@@ -21,6 +21,7 @@ import (
 	"github.com/osbuild/image-builder/pkg/distro"
 	"github.com/osbuild/image-builder/pkg/distrofactory"
 	"github.com/osbuild/image-builder/pkg/imagefilter"
+	"github.com/osbuild/image-builder/pkg/manifest"
 	"github.com/osbuild/image-builder/pkg/manifestgen"
 	"github.com/osbuild/image-builder/pkg/manifestgen/manifestmock"
 	"github.com/osbuild/image-builder/pkg/osbuild"
@@ -60,8 +61,9 @@ func TestManifestGeneratorDepsolve(t *testing.T) {
 			assert.NoError(t, err)
 			assert.NotNil(t, mg)
 			var bp blueprint.Blueprint
-			osbuildManifest, err := mg.Generate(&bp, res[0].ImgType, nil)
+			result, err := mg.Generate(&bp, res[0].ImgType, nil)
 			require.NoError(t, err)
+			osbuildManifest := result.Manifest
 
 			pipelineNames, err := manifesttest.PipelineNamesFrom(osbuildManifest)
 			assert.NoError(t, err)
@@ -113,8 +115,9 @@ func TestManifestGeneratorWithOstreeCommit(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotNil(t, mg)
 	var bp blueprint.Blueprint
-	osbuildManifest, err := mg.Generate(&bp, res[0].ImgType, imageOpts)
+	result, err := mg.Generate(&bp, res[0].ImgType, imageOpts)
 	assert.NoError(t, err)
+	osbuildManifest := result.Manifest
 
 	pipelineNames, err := manifesttest.PipelineNamesFrom(osbuildManifest)
 	assert.NoError(t, err)
@@ -212,53 +215,60 @@ func TestManifestGeneratorContainers(t *testing.T) {
 			},
 		},
 	}
-	osbuildManifest, err := mg.Generate(&bp, res[0].ImgType, nil)
+	result, err := mg.Generate(&bp, res[0].ImgType, nil)
 	assert.NoError(t, err)
+	osbuildManifest := result.Manifest
 
 	// container is included
 	assert.Contains(t, string(osbuildManifest), "resolved-cnt-"+fakeContainerSource)
 }
 
-func TestManifestGeneratorDepsolveWithSbomWriter(t *testing.T) {
+func TestGenerateReturnsPipelineSBOMs(t *testing.T) {
 	repos, err := testrepos.New()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	fac := distrofactory.NewDefault()
 
 	filter, err := imagefilter.New(fac, repos)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	res, err := filter.Filter("distro:centos-9", "type:qcow2", "arch:x86_64")
-	assert.NoError(t, err)
-	assert.Equal(t, 1, len(res))
+	require.NoError(t, err)
+	require.Len(t, res, 1)
 
-	generatedSboms := map[string]string{}
-	opts := &manifestgen.Options{
+	mg, err := manifestgen.New(repos, &manifestgen.Options{
+		SBOM: &manifestgen.SBOMOptions{
+			Creator: sbom.Creator{Tool: sbom.ToolInfo{Name: "fixture", Version: "1"}},
+		},
 		Depsolve:          fakeDepsolve,
 		CommitResolver:    panicCommitResolver,
 		ContainerResolver: panicContainerResolver,
-
-		SBOMWriter: func(filename string, content io.Reader, docType sbom.StandardType) error {
-			assert.Equal(t, sbom.StandardTypeSpdx, docType)
-
-			b, err := io.ReadAll(content)
-			assert.NoError(t, err)
-			generatedSboms[filename] = strings.TrimSpace(string(b))
-			return nil
-		},
-	}
-	mg, err := manifestgen.New(repos, opts)
-	assert.NoError(t, err)
-	assert.NotNil(t, mg)
+	})
+	require.NoError(t, err)
 	var bp blueprint.Blueprint
-	_, err = mg.Generate(&bp, res[0].ImgType, nil)
+	result, err := mg.Generate(&bp, res[0].ImgType, nil)
 	require.NoError(t, err)
 
-	assert.Contains(t, generatedSboms, "centos-9-qcow2-x86_64.buildroot-build.spdx.json")
-	assert.Contains(t, generatedSboms, "centos-9-qcow2-x86_64.image-os.spdx.json")
-	expected := map[string]string{
-		"centos-9-qcow2-x86_64.buildroot-build.spdx.json": `{"sbom-for":"build"}`,
-		"centos-9-qcow2-x86_64.image-os.spdx.json":        `{"sbom-for":"os"}`,
+	type pipelineSBOM struct {
+		name string
+		kind manifest.SBOMKind
 	}
-	assert.Equal(t, expected, generatedSboms)
+	got := make([]pipelineSBOM, len(result.SBOMs))
+	for i, entry := range result.SBOMs {
+		require.NotNil(t, entry.Document)
+		got[i] = pipelineSBOM{
+			name: entry.Pipeline,
+			kind: entry.Kind,
+		}
+	}
+	require.Equal(t, []pipelineSBOM{
+		{
+			name: "build",
+			kind: manifest.SBOMKindBuild,
+		},
+		{
+			name: "os",
+			kind: manifest.SBOMKindPayload,
+		},
+	}, got)
 }
 
 func TestManifestGeneratorWithRPMListWriter(t *testing.T) {
@@ -322,8 +332,9 @@ func TestManifestGeneratorSeed(t *testing.T) {
 		assert.NoError(t, err)
 
 		var bp blueprint.Blueprint
-		osbuildManifest, err := mg.Generate(&bp, res[0].ImgType, nil)
+		result, err := mg.Generate(&bp, res[0].ImgType, nil)
 		assert.NoError(t, err)
+		osbuildManifest := result.Manifest
 
 		// with the customSeed we always get a predicatable uuid for
 		// the xfs boot partition
@@ -392,8 +403,9 @@ func TestManifestGeneratorOverrideRepos(t *testing.T) {
 			assert.NoError(t, err)
 
 			var bp blueprint.Blueprint
-			osbuildManifest, err := mg.Generate(&bp, res[0].ImgType, nil)
+			result, err := mg.Generate(&bp, res[0].ImgType, nil)
 			assert.NoError(t, err)
+			osbuildManifest := result.Manifest
 			if withOverrideRepos {
 				assert.Contains(t, string(osbuildManifest), "http://example.com/overriden-repo/")
 			} else {
@@ -426,8 +438,9 @@ func TestManifestGeneratorUseBootstrapContainer(t *testing.T) {
 			assert.NoError(t, err)
 
 			var bp blueprint.Blueprint
-			osbuildManifest, err := mg.Generate(&bp, res[0].ImgType, nil)
+			result, err := mg.Generate(&bp, res[0].ImgType, nil)
 			assert.NoError(t, err)
+			osbuildManifest := result.Manifest
 			pipelines, err := manifesttest.PipelineNamesFrom(osbuildManifest)
 			assert.NoError(t, err)
 			needle := "bootstrap-buildroot"

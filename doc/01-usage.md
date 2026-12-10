@@ -197,6 +197,17 @@ Metrics:
 	os: org.osbuild.selinux: 5s
 ```
 
+#### SBOM
+
+`build --with-sbom` writes one SPDX 2.3 JSON file for each depsolved pipeline alongside the built image:
+
+- `<basename>.image-<pipeline>.spdx.json` lists the RPMs of one payload pipeline.
+- `<basename>.buildroot-<pipeline>.spdx.json` lists the RPMs of one build pipeline.
+
+`manifest --with-sbom` writes the same SPDX files to `--output-dir`.
+
+`task init --with-sbom` saves protobuf documents as `sbom.image-<pipeline>.pb` and `sbom.buildroot-<pipeline>.pb` in the task directory. `task build-image` uses them to write the final SPDX files.
+
 ### ostree
 
 `image-builder` can also produce [ostree](https://ostreedev.github.io/ostree/)-based images. For an ostree-based image the system is usually not built from packages but directly from an ostree commit which needs to be passed as an argument. However, the buildroot that is set up is package based and influenced by the `--distro` argument, the same applies to the installer image types. For an installer image the installer is created from packages and contains the ostree commit to deploy onto a system.
