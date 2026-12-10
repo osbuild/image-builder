@@ -1,6 +1,10 @@
 package defs
 
 import (
+	"maps"
+	"slices"
+
+	"github.com/osbuild/image-builder/internal/common"
 	"github.com/osbuild/image-builder/pkg/customizations/fsnode"
 	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/osbuild/image-builder/pkg/disk"
@@ -399,4 +403,196 @@ type OCIArchiveConfig struct {
 type KeyValue struct {
 	Key   string `yaml:"key"`
 	Value string `yaml:"value"`
+}
+
+// v is a tiny wrapper around common.ValueOrEmpty to make it easier to read in
+// the large imageType -> ImageSpec mapping below.
+func v[T any](p *T) T {
+	return common.ValueOrEmpty(p)
+}
+
+// pclone copies the value of a pointer to a new pointer of the same type. If
+// the pointer is nil, a new nil pointer of the same type is returned.
+func pclone[T any](p *T) *T {
+	if p == nil {
+		return nil
+	}
+	clone := new(T)
+	*clone = *p
+	return clone
+}
+
+// ImageSpecFrom converts an imageType to the equivalent ImageSpec. It
+// deep-clones all slices, maps and pointer types, so the original imageType
+// and the returned ImageSpec have no shared data.
+func ImageSpecFrom(it *imageType) (ImageSpec, error) {
+
+	spec := ImageSpec{
+		Names:       append([]string{it.Name()}, it.Aliases()...),
+		Filename:    it.Filename(),
+		MIMEType:    it.MIMEType(),
+		Bootable:    it.bootable,
+		Compression: it.compression,
+		Exports:     slices.Clone(it.Exports()),
+		DefaultSize: it.defaultSize,
+		Blueprint: BlueprintConfig{
+			SupportedOptions: slices.Clone(it.blueprint.SupportedOptions),
+			RequiredOptions:  slices.Clone(it.blueprint.RequiredOptions),
+		},
+		Content: ContentConfig{
+			RPMs: RPMsConfig{
+				Options: RPMsOptionsConfig{
+					InstallWeakDeps: v(it.installWeakDeps),
+					InstallLangs:    slices.Clone(it.imageConfig.InstallLangs),
+					ExcludeDocs:     v(it.imageConfig.ExcludeDocs),
+				},
+				Sets: nil,
+			},
+			OSTree: OSTreeCommitConfig{
+				Name:       it.ostree.Name,
+				RemoteName: it.ostree.RemoteName,
+				Ref:        it.OSTreeRef(),
+				URL:        it.OSTreeURL(),
+			},
+			Files: nil,
+		},
+		System: SystemConfig{
+			KernelOptions:       slices.Clone(it.imageConfig.KernelOptions),
+			Locale:              v(it.imageConfig.Locale),
+			DefaultKernel:       v(it.imageConfig.DefaultKernel),
+			UpdateDefaultKernel: v(it.imageConfig.UpdateDefaultKernel),
+			Hostname:            v(it.imageConfig.Hostname),
+			Systemd: SystemdConfig{
+				DefaultTarget: v(it.imageConfig.DefaultTarget),
+				MachineID: MachineIDConfig{
+					FirstBoot: machineIDfirstBoot(it.imageConfig.MachineIdUninitialized),
+				},
+				Services: SystemdServices{
+					Enable:  slices.Clone(it.imageConfig.EnabledServices),
+					Disable: slices.Clone(it.imageConfig.DisabledServices),
+					Mask:    slices.Clone(it.imageConfig.MaskedServices),
+				},
+				Logind: SystemdLogind{
+					Configs: nil,
+				},
+				Dropins: nil,
+				Presets: nil,
+			},
+			Init: InitConfig{
+				Dracut: nil,
+			},
+			Keyboard: KeyboardConfig{
+				Keymap:  v(it.imageConfig.Keyboard).Keymap,
+				Layouts: slices.Clone(v(v(it.imageConfig.Keyboard).X11Keymap).Layouts),
+			},
+			Time: TimeConfig{
+				Timezone:   v(it.imageConfig.Timezone),
+				NTPServers: nil,
+				LeapsecTz:  pclone(v(it.imageConfig.TimeSynchronization).LeapsecTz),
+			},
+			Modprobe: nil,
+			Network: NetworkConfig{
+				Enabled:    v(it.imageConfig.Sysconfig).Networking,
+				NoZeroConf: v(it.imageConfig.Sysconfig).NoZeroConf,
+			},
+			CloudInit: []CloudInit{},
+			Sshd: SshdConfig{
+				PasswordAuthentication: pclone(v(it.imageConfig.SshdConfig).Config.PasswordAuthentication),
+			},
+			Security: SecurityConfig{
+				Compliance: ComplianceConfig{
+					DefaultDatastream: v(it.imageConfig.DefaultOSCAPDatastream),
+				},
+				SELinux: SELinuxConfig{
+					Disabled: v(it.imageConfig.NoSELinux),
+				},
+			},
+			RPM: RPMConfig{
+				Macros: nil,
+			},
+			Ignition: IgnitionConfig{
+				Platform: v(it.imageConfig.IgnitionPlatform),
+			},
+			RootUser: RootUserConfig{
+				Lock: v(it.imageConfig.LockRootUser),
+			},
+			OSTree: OSTreeConfig{
+				Sysroot: OSTreeSysrootConfig{
+					ReadOnly: v(it.imageConfig.OSTreeConfSysrootReadOnly),
+				},
+			},
+			Bootupd: BootupdConfig{
+				GenerateMetadata: v(it.imageConfig.BootupdGenMetadata),
+			},
+			OSTreeServer: OSTreeServerConfig{
+				Port:       v(it.imageConfig.OSTreeServer).Port,
+				ConfigPath: v(it.imageConfig.OSTreeServer).ConfigPath,
+			},
+			OCI: OCIConfig{
+				Archive: OCIArchiveConfig{
+					Command:      slices.Clone(v(v(it.imageConfig.OCI).Archive).Cmd),
+					ExposedPorts: slices.Clone(v(v(it.imageConfig.OCI).Archive).ExposedPorts),
+				},
+			},
+		},
+		ISO: ISOConfig{
+			Label:        it.isoLabel,
+			Preparer:     v(it.isoConfig.Preparer),
+			Publisher:    v(it.isoConfig.Publisher),
+			ExcludePaths: slices.Clone(it.isoConfig.ExcludePaths),
+			Rootfs: ISORootfsConfig{
+				Type:     it.isoConfig.RootfsType,
+				Excludes: slices.Clone(it.isoConfig.RootfsExcludes),
+			},
+			BootType: it.isoConfig.BootType,
+			Grub2: Grub2Config{
+				DefaultMenuEntry: v(it.installerConfig.DefaultMenu),
+			},
+		},
+		Installer: InstallerConfig{
+			Anaconda: AnacondaConfig{
+				Variant:        it.variant,
+				EnabledModules: slices.Clone(it.installerConfig.EnabledAnacondaModules),
+			},
+			Dracut: DracutConfig{
+				AddDrivers: slices.Clone(it.installerConfig.AdditionalDrivers),
+				AddModules: slices.Clone(it.installerConfig.AdditionalDracutModules),
+			},
+			Lorax: LoraxConfig{
+				TemplatePackage: v(it.installerConfig.LoraxTemplatePackage),
+				Templates:       slices.Clone(it.installerConfig.LoraxTemplates),
+				LogosPackage:    v(it.installerConfig.LoraxLogosPackage),
+				ReleasePackage:  v(it.installerConfig.LoraxReleasePackage),
+			},
+			RPMs: RPMsConfig{
+				Options: RPMsOptionsConfig{
+					InstallWeakDeps: v(it.installerConfig.InstallWeakDeps),
+					InstallLangs:    nil,   // no imageType equivalent
+					ExcludeDocs:     false, // no imageType equivalent
+				},
+				Sets: nil,
+			},
+		},
+		Partitioning: PartitioningConfig{
+			RequiredPartitionSizes: maps.Clone(it.requiredPartitionSizes),
+		},
+		DistributionName: it.arch.distro.Name(),
+		Depsolver:        "osbuild-depsolve-dnf",
+		PackageManager:   "rpm",
+		UEFIVendor:       it.platform.GetUEFIVendor(),
+		Architecture:     it.arch.Name(),
+		Bootloader:       it.platform.GetBootloader().String(),
+		FunctionName:     it.functionName,
+	}
+	return spec, nil
+}
+
+// Convert ImageConfig.MachineIdUninitialized to
+// config.System.Systemd.MachineID.FirstBoot string.
+func machineIDfirstBoot(idUninit *bool) string {
+	if v(idUninit) {
+		return "yes"
+	}
+
+	return ""
 }
