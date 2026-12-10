@@ -1,16 +1,16 @@
 ---
 distros:
-  - &eln11
+  - &eln
     name: "eln-{{.MajorVersion}}"
     match: 'eln-[1-9][0-9]+'
     distro_like: eln
     vendor: "fedora"
     product: "Fedora ELN"
-    os_version: 11
-    release_version: 11
-    module_platform_id: "platform:eln11"
+    os_version: "{{.MajorVersion}}"
+    release_version: "{{.MajorVersion}}"
+    module_platform_id: "platform:eln{{.MajorVersion}}"
     default_fs_type: "xfs"
-    defs_path: "eln-11"
+    defs_path: "eln"
     iso_label_tmpl: "Fedora-ELN-{{.Distro.MajorVersion}}-0-BaseOS-{{.Arch}}"
     runner:
       name: "org.osbuild.eln{{.MajorVersion}}"
@@ -18,7 +18,7 @@ distros:
         - "glibc"  # ldconfig
         - "systemd"  # systemd-tmpfiles and systemd-sysusers
         - "python3"  # osbuild
-    oscap_profiles_allowlist: &oscap_profile_allowlist_eln_11
+    oscap_profiles_allowlist: &oscap_profile_allowlist_eln
       - "xccdf_org.ssgproject.content_profile_anssi_bp28_enhanced"
       - "xccdf_org.ssgproject.content_profile_anssi_bp28_high"
       - "xccdf_org.ssgproject.content_profile_anssi_bp28_intermediary"
