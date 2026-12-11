@@ -2922,7 +2922,14 @@ image_types:
     iso_label: "Unknown"
     exports: ["bootiso"]
     required_partition_sizes: *default_required_dir_sizes
-    installer_config: *default_installer_config
+    installer_config:
+      <<: *default_installer_config
+      conditions:
+        "riscv64 needs device tree blobs on the ISO":
+          when:
+            arch: "riscv64"
+          shallow_merge:
+            copy_dtbs: true
     iso_config: *default_iso_config
     image_config:
       locale: "en_US.UTF-8"
