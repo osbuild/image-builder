@@ -38,7 +38,7 @@ func makeFakeISOTree(bootType manifest.ISOBootType, rootfsType manifest.ISORootf
 	// math/rand is good enough in this case
 	/* #nosec G404 */
 	rng := rand.New(source)
-	isoTree.PartitionTable = disk.EFIBootPartitionTable(rng)
+	isoTree.PartitionTable = disk.EFIBootPartitionTable(rng, 0)
 
 	return isoTree
 }

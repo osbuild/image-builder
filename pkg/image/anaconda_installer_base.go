@@ -20,7 +20,7 @@ type AnacondaInstallerBase struct {
 }
 
 func initIsoTreePipeline(isoTreePipeline *manifest.AnacondaInstallerISOTree, img *AnacondaInstallerBase, rng *rand.Rand) {
-	isoTreePipeline.PartitionTable = disk.EFIBootPartitionTable(rng)
+	isoTreePipeline.PartitionTable = disk.EFIBootPartitionTable(rng, img.ISOCustomizations.ESPSize)
 	isoTreePipeline.Release = img.InstallerCustomizations.Release
 	isoTreePipeline.Kickstart = img.Kickstart
 

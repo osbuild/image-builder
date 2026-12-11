@@ -2,6 +2,7 @@ package manifest
 
 import (
 	"github.com/osbuild/image-builder/pkg/artifact"
+	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/osbuild/image-builder/pkg/osbuild"
 )
 
@@ -22,6 +23,9 @@ type ISOCustomizations struct {
 	RootfsExcludes []string
 	ErofsOptions   osbuild.ErofsStageOptions
 	BootType       ISOBootType
+
+	// ESPSize sets the EFI System Partition (ESP) size. Zero uses the default of 20 MiB.
+	ESPSize datasizes.Size
 
 	ExcludePaths []string
 }
