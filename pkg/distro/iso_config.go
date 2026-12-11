@@ -1,6 +1,7 @@
 package distro
 
 import (
+	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/osbuild/image-builder/pkg/manifest"
 	"github.com/osbuild/image-builder/pkg/osbuild"
 )
@@ -10,6 +11,9 @@ import (
 type ISOConfig struct {
 	// BootType defines what type of bootloader is used for the iso
 	BootType *manifest.ISOBootType `yaml:"boot_type,omitempty"`
+
+	// ESPSize sets the size of the EFI System Partition (ESP). Zero or unset uses 20 MiB.
+	ESPSize *datasizes.Size `yaml:"esp_size,omitempty"`
 
 	// RootfsType defines what rootfs (squashfs, erofs,ext4)
 	// is used

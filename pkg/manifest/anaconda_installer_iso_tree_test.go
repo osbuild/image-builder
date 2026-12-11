@@ -1065,3 +1065,53 @@ func TestAnacondaInstallerISOTreeNewErofsStage(t *testing.T) {
 	assert.Equal(t, "images/install.img", opts.Filename)
 	assert.NotEmpty(t, opts.ExcludePaths, "exclude paths for installer boot should be set")
 }
+
+func TestAnacondaISOTreeCopyDTBsToESP(t *testing.T) {
+	for _, copyToISO := range []bool{false, true} {
+		for _, copyToESP := range []bool{false, true} {
+			t.Run(fmt.Sprintf("iso=%t,esp=%t", copyToISO, copyToESP), func(t *testing.T) {
+				pipeline := newTestAnacondaISOTree(manifest.Grub2UEFIOnlyISOBoot)
+				pipeline.OSPipeline = manifest.NewTestOS()
+				pipeline.InstallerCustomizations.CopyDTBsToISO = copyToISO
+				pipeline.InstallerCustomizations.CopyDTBsToESP = copyToESP
+				sp, err := manifest.SerializeWith(pipeline, manifest.Inputs{})
+				require.NoError(t, err)
+
+				var espCopy, espMkdir *osbuild.Stage
+				for _, stage := range sp.Stages {
+					if opts, ok := stage.Options.(*osbuild.MkdirStageOptions); ok {
+						if opts.Paths[0].Path == "mount://-/dtb" {
+							espMkdir = stage
+						}
+					}
+					if opts, ok := stage.Options.(*osbuild.CopyStageOptions); ok {
+						if opts.Paths[0].To == "mount://-/dtb/" {
+							espCopy = stage
+						}
+					}
+				}
+				if !copyToESP {
+					assert.Nil(t, espCopy)
+					assert.Nil(t, espMkdir)
+					return
+				}
+				require.NotNil(t, espCopy)
+				require.NotNil(t, espMkdir)
+				assert.NotEmpty(t, espCopy.Devices)
+				assert.NotEmpty(t, espCopy.Mounts)
+				assert.Equal(t, espCopy.Devices, espMkdir.Devices)
+				assert.Equal(t, espCopy.Mounts, espMkdir.Mounts)
+				assert.Equal(t, osbuild.NewPipelineTreeInputs("anaconda-tree", "anaconda-tree"), espCopy.Inputs)
+				paths := espCopy.Options.(*osbuild.CopyStageOptions).Paths
+				require.Len(t, paths, 1)
+				assert.True(t, strings.HasPrefix(paths[0].From, "input://anaconda-tree/boot/dtb-"))
+				// The trailing slash copies directory contents, preserving vendor directories.
+				assert.True(t, strings.HasSuffix(paths[0].From, "/"))
+				assert.Equal(t, "mount://-/dtb/", paths[0].To)
+				assert.Equal(t, []osbuild.MkdirStagePath{
+					{Path: "mount://-/dtb", ExistOk: true},
+				}, espMkdir.Options.(*osbuild.MkdirStageOptions).Paths)
+			})
+		}
+	}
+}

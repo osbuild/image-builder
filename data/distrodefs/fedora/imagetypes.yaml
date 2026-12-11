@@ -2278,7 +2278,8 @@ image_types:
           when:
             arch: "riscv64"
           shallow_merge:
-            copy_dtbs: true
+            copy_dtbs_to_iso: true
+            copy_dtbs_to_esp: true
     iso_config:
       <<: *default_iso_config
       rootfs_type: "erofs"

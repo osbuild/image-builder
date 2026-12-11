@@ -107,7 +107,7 @@ func (img *BootcISO) InstantiateManifestFromContainer(m *manifest.Manifest,
 	bootloaders := img.Bootloaders(buildPipeline, kernelOpts)
 
 	isoTree := manifest.NewISOOSTree(buildPipeline, rootfsPipeline, bootloaders)
-	isoTree.PartitionTable = disk.EFIBootPartitionTable(rng)
+	isoTree.PartitionTable = disk.EFIBootPartitionTable(rng, img.ISOCustomizations.ESPSize)
 	isoTree.Release = img.InstallerCustomizations.Release
 	// Paths are relative to the rootfsPipeline tree root
 	isoTree.KernelPath = "vmlinuz"

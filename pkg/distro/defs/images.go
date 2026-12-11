@@ -498,8 +498,12 @@ func installerCustomizations(t *imageType, c *blueprint.Customizations, o distro
 
 		isc.ISOFiles = append(isc.ISOFiles, installerConfig.ISOFiles...)
 
-		if copyDTBs := installerConfig.CopyDTBs; copyDTBs != nil && *copyDTBs {
-			isc.CopyDTBs = true
+		if copyDTBsToISO := installerConfig.CopyDTBsToISO; copyDTBsToISO != nil && *copyDTBsToISO {
+			isc.CopyDTBsToISO = true
+		}
+
+		if copyDTBsToESP := installerConfig.CopyDTBsToESP; copyDTBsToESP != nil {
+			isc.CopyDTBsToESP = *copyDTBsToESP
 		}
 
 		if installerConfig.Payload != nil {
@@ -626,6 +630,10 @@ func isoCustomizations(t ISOImageType, c *blueprint.Customizations, architecture
 	if isoConfig != nil {
 		if isoboot := isoConfig.BootType; isoboot != nil {
 			isc.BootType = *isoboot
+		}
+
+		if espSize := isoConfig.ESPSize; espSize != nil {
+			isc.ESPSize = *espSize
 		}
 
 		if isoroot := isoConfig.RootfsType; isoroot != nil {

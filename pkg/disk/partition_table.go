@@ -1850,9 +1850,12 @@ func needsBoot(disk *blueprint.DiskCustomization) bool {
 	return foundBtrfsOrLVM
 }
 
-// EFIBootPartitionTable returns a standard vfat EFI system partition table
-func EFIBootPartitionTable(rng *rand.Rand) *PartitionTable {
-	efibootImageSize := datasizes.Size(20 * datasizes.MebiByte)
+// EFIBootPartitionTable returns a vfat EFI system partition table with the given size.
+// A zero size uses the default of 20 MiB.
+func EFIBootPartitionTable(rng *rand.Rand, efibootImageSize datasizes.Size) *PartitionTable {
+	if efibootImageSize == 0 {
+		efibootImageSize = 20 * datasizes.MebiByte
+	}
 	return &PartitionTable{
 		Size: efibootImageSize,
 		Partitions: []Partition{
