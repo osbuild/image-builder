@@ -124,6 +124,20 @@
           include:
             - dmidecode
 
+  # Anaconda has split out to a webui opener package, we need to explicitly include firefox
+  # as we don't have weak dependencies to pull in the suggested option.
+  # For *now* this only applies to the atomic installers but this will move up into the generic
+  # Anaconda package set soon.
+  atomic_anaconda_installer_pkgset: &atomic_anaconda_installer_pkgset
+    conditions:
+      "webui on fedora 46 and up":
+        when:
+          version_greater_or_equal: "46"
+        append:
+          include:
+            - "anaconda-webui"
+            - "anaconda-webui-opener-firefox"
+
   cloud_init_services: &cloud_init_services
     - "cloud-init-network.service"
     - "cloud-config.service"
@@ -1172,6 +1186,7 @@
     package_sets:
       installer:
         - *anaconda_installer_pkgset
+        - *atomic_anaconda_installer_pkgset
     platforms:
       - *x86_64_installer_platform
       - *aarch64_installer_platform
@@ -2615,6 +2630,7 @@ image_types:
     package_sets:
       installer:
         - *anaconda_installer_pkgset
+        - *atomic_anaconda_installer_pkgset
         - include:
             - "fedora-release-kinoite"
     installer_config:
@@ -2670,6 +2686,7 @@ image_types:
     package_sets:
       installer:
         - *anaconda_installer_pkgset
+        - *atomic_anaconda_installer_pkgset
         - include:
             - "fedora-release-silverblue"
     installer_config:
@@ -2741,6 +2758,7 @@ image_types:
     package_sets:
       installer:
         - *anaconda_installer_pkgset
+        - *atomic_anaconda_installer_pkgset
         - include:
             - "fedora-release-sway-atomic"
 
@@ -2754,6 +2772,7 @@ image_types:
     package_sets:
       installer:
         - *anaconda_installer_pkgset
+        - *atomic_anaconda_installer_pkgset
         - include:
             - "fedora-release-budgie-atomic"
 
@@ -2767,6 +2786,7 @@ image_types:
     package_sets:
       installer:
         - *anaconda_installer_pkgset
+        - *atomic_anaconda_installer_pkgset
         - include:
             - "fedora-release-cosmic-atomic"
 
