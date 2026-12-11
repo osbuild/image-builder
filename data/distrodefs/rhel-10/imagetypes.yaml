@@ -2930,6 +2930,7 @@ image_types:
             arch: "riscv64"
           shallow_merge:
             copy_dtbs_to_iso: true
+            copy_dtbs_to_esp: true
     iso_config: *default_iso_config
     image_config:
       locale: "en_US.UTF-8"

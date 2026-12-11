@@ -42,6 +42,10 @@ type InstallerConfig struct {
 	// CopyDTBsToISO copies device tree blobs from the anaconda tree into /images/dtbs/ on the ISO
 	CopyDTBsToISO *bool `yaml:"copy_dtbs_to_iso,omitempty"`
 
+	// CopyDTBsToESP copies all device tree blobs from the anaconda tree under /dtbs/
+	// on the installer ESP, preserving subdirectories.
+	CopyDTBsToESP *bool `yaml:"copy_dtbs_to_esp,omitempty"`
+
 	Payload *struct {
 		Location  *manifest.PayloadLocation  `yaml:"location,omitempty"`
 		Kickstart *manifest.PayloadKickstart `yaml:"kickstart,omitempty"`

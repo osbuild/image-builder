@@ -351,3 +351,15 @@ func TestSymlinksCustomizations(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, it.imageConfig.Symlinks, deployment.Symlinks)
 }
+
+func TestInstallerCustomizationsCopyDTBs(t *testing.T) {
+	it := isoTestImageType()
+	it.installerConfig = distro.InstallerConfig{
+		CopyDTBsToISO: common.ToPtr(true),
+		CopyDTBsToESP: common.ToPtr(true),
+	}
+	isc, err := installerCustomizations(it, nil, distro.ImageOptions{})
+	require.NoError(t, err)
+	assert.True(t, isc.CopyDTBsToISO)
+	assert.True(t, isc.CopyDTBsToESP)
+}
