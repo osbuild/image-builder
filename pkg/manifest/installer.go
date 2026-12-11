@@ -131,8 +131,8 @@ type InstallerCustomizations struct {
 	// array of source (in anaconda-tree) and destination (in iso-tree).
 	ISOFiles [][2]string
 
-	// CopyDTBs copies device tree blobs from the anaconda tree into /images/dtbs/ on the ISO
-	CopyDTBs bool
+	// CopyDTBsToISO copies device tree blobs from the anaconda tree into /images/dtbs/ on the ISO
+	CopyDTBsToISO bool
 
 	// Install weak dependencies in the installer environment
 	InstallWeakDeps bool

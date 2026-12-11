@@ -453,7 +453,7 @@ func (p *AnacondaInstallerISOTree) serialize() (osbuild.Pipeline, error) {
 		},
 	}))
 
-	if p.InstallerCustomizations.CopyDTBs {
+	if p.InstallerCustomizations.CopyDTBsToISO {
 		pipeline.AddStage(osbuild.NewMkdirStage(&osbuild.MkdirStageOptions{
 			Paths: []osbuild.MkdirStagePath{
 				{Path: "/images/dtbs"},

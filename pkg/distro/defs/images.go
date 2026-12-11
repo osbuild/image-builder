@@ -498,8 +498,8 @@ func installerCustomizations(t *imageType, c *blueprint.Customizations, o distro
 
 		isc.ISOFiles = append(isc.ISOFiles, installerConfig.ISOFiles...)
 
-		if copyDTBs := installerConfig.CopyDTBs; copyDTBs != nil && *copyDTBs {
-			isc.CopyDTBs = true
+		if copyDTBsToISO := installerConfig.CopyDTBsToISO; copyDTBsToISO != nil && *copyDTBsToISO {
+			isc.CopyDTBsToISO = true
 		}
 
 		if installerConfig.Payload != nil {
