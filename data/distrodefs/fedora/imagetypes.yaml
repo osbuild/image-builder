@@ -2288,6 +2288,8 @@ image_types:
     package_sets:
       installer:
         - *anaconda_installer_pkgset
+        - include:
+            - fedora-release-identity-basic
     platforms:
       - *x86_64_installer_platform
       - *aarch64_installer_platform
