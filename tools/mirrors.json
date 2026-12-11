@@ -1,0 +1,9 @@
+{
+  "images": [
+    {
+      "name": "rhel-bootc",
+      "upstream": "registry.redhat.io/rhel10/rhel-bootc:latest",
+      "destination": "quay.io/osbuild/mirror-rhel-bootc"
+    }
+  ]
+}
