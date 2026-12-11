@@ -2,6 +2,7 @@ package image_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -108,4 +109,114 @@ func TestDiskImageSysextStandalone(t *testing.T) {
 			assert.JSONEq(t, string(wantJSON), string(gotJSON))
 		})
 	}
+}
+
+func TestDiskImageUKIPipeline(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		t.Run(map[bool]string{false: "disabled", true: "enabled"}[enabled], func(t *testing.T) {
+			img := image.NewDiskImage(&platform.Data{Arch: arch.ARCH_X86_64, ImageFormat: platform.FORMAT_RAW}, "disk.raw")
+			img.OSCustomizations.KernelName = "kernel"
+			img.OSCustomizations.KernelOptionsAppend = []string{"quiet", "console=ttyS0"}
+			img.OSCustomizations.InstallWeakDeps = true
+			img.DiskCustomizations = manifest.NewDiskCustomizations()
+			img.DiskCustomizations.MountConfiguration = osbuild.MOUNT_CONFIGURATION_UNITS
+			const rootUUID = "11111111-1111-1111-1111-111111111111"
+			img.PartitionTable = &disk.PartitionTable{
+				Type: disk.PT_GPT, Size: 1024 * 1024 * 1024,
+				Partitions: []disk.Partition{{Start: 1024 * 1024, Size: 1023 * 1024 * 1024,
+					Payload: &disk.Filesystem{Type: "ext4", Mountpoint: "/", UUID: rootUUID, FSTabOptions: "noatime"}}},
+			}
+			if enabled {
+				img.OSCustomizations.Hostonly = true
+				img.UKI = &image.UKIConfig{
+					PackageSet:  rpmmd.PackageSet{Include: []string{"ukify"}, Repositories: []rpmmd.RepoConfig{{Name: "extra"}}},
+					CopyModules: true,
+				}
+			}
+			repos := []rpmmd.RepoConfig{{Name: "global"}, {Name: "UKI only", PackageSets: []string{"uki"}}, {Name: "OS only", PackageSets: []string{"os"}}}
+			mf := manifest.New()
+			_, err := img.InstantiateManifest(&mf, repos, &runner.Fedora{}, nil)
+			require.NoError(t, err)
+			chains, err := mf.GetPackageSetChains()
+			require.NoError(t, err)
+			if !enabled {
+				assert.NotContains(t, chains, "uki")
+				assert.Contains(t, chains["os"][0].Include, "kernel")
+				return
+			}
+			require.Len(t, chains["uki"], 1)
+			assert.Equal(t, []string{"ukify", "kernel"}, chains["uki"][0].Include)
+			assert.Equal(t, []rpmmd.RepoConfig{{Name: "extra"}, repos[0], repos[1]}, chains["uki"][0].Repositories)
+			assert.True(t, chains["uki"][0].InstallWeakDeps)
+			assert.NotContains(t, chains["os"][0].Repositories, repos[1])
+			assert.NotContains(t, chains["os"][0].Include, "kernel")
+
+			depsolved := mockPackageSets()
+			kernel := depsolved["os"].Transactions[0][0]
+			kernel.Version, kernel.Release, kernel.Arch = "7.3", "1.fc42", "x86_64"
+			pkg := kernel
+			pkg.Name = "ukify"
+			pkg.Checksum.Value = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+			pkg.RemoteLocations = []string{"https://example.com/ukify"}
+			depsolved["uki"] = depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{{pkg, kernel}}, Repos: depsolved["os"].Repos}
+			depsolved["os"] = depsolved["build"]
+			data, err := mf.Serialize(depsolved, nil, nil, nil, nil)
+			require.NoError(t, err)
+			pipeline := findPipelineFromOsbuildManifest(t, data, "uki")
+			require.NotNil(t, pipeline)
+			ukiRPM := findStageFromOsbuildPipeline(t, pipeline, "org.osbuild.rpm")
+			require.NotNil(t, ukiRPM)
+			assert.NotContains(t, ukiRPM["options"], "disable_dracut")
+			osPipeline := findPipelineFromOsbuildManifest(t, data, "os")
+			require.NotNil(t, osPipeline)
+			osRPM := findStageFromOsbuildPipeline(t, osPipeline, "org.osbuild.rpm")
+			require.NotNil(t, osRPM)
+			assert.Equal(t, true, osRPM["options"].(map[string]interface{})["disable_dracut"])
+			assert.Nil(t, findStageFromOsbuildPipeline(t, osPipeline, "org.osbuild.dracut"))
+			assert.Contains(t, string(data), "https://example.com/ukify")
+			assert.Contains(t, string(data), pkg.Checksum.Value)
+			modulesStage := findStageFromOsbuildPipeline(t, osPipeline, "org.osbuild.kernel-modules.copy")
+			require.NotNil(t, modulesStage)
+			assert.Equal(t, map[string]interface{}{"kernel_version": kernel.EVRA()}, modulesStage["options"])
+			stages, err := json.Marshal(pipeline["stages"])
+			require.NoError(t, err)
+			assert.Contains(t, string(stages), pkg.Checksum.Value)
+			cmdlineStage := findStageFromOsbuildPipeline(t, pipeline, "org.osbuild.kernel-cmdline")
+			require.NotNil(t, cmdlineStage)
+			assert.Equal(t, map[string]interface{}{
+				"root_fs_uuid": rootUUID,
+				"kernel_opts":  "rootflags=noatime quiet console=ttyS0",
+			}, cmdlineStage["options"])
+			cmdlineIndex := strings.Index(string(stages), `"type":"org.osbuild.kernel-cmdline"`)
+			rpmIndex := strings.Index(string(stages), `"type":"org.osbuild.rpm"`)
+			require.NotEqual(t, -1, cmdlineIndex)
+			require.NotEqual(t, -1, rpmIndex)
+			assert.Less(t, cmdlineIndex, rpmIndex)
+			ukiIndex := strings.Index(string(data), `"name":"uki"`)
+			osIndex := strings.Index(string(data), `"name":"os"`)
+			require.NotEqual(t, -1, ukiIndex)
+			require.NotEqual(t, -1, osIndex)
+			assert.Less(t, ukiIndex, osIndex)
+		})
+	}
+}
+
+func TestDiskImageRejectsFIPSWithSeparateUKI(t *testing.T) {
+	img := image.NewDiskImage(&platform.Data{Arch: arch.ARCH_X86_64, ImageFormat: platform.FORMAT_RAW}, "disk.raw")
+	img.OSCustomizations.FIPS = true
+	img.UKI = &image.UKIConfig{}
+
+	mf := manifest.New()
+	_, err := img.InstantiateManifest(&mf, nil, &runner.Fedora{}, nil)
+	require.ErrorContains(t, err, "FIPS is not supported with a separate UKI")
+}
+
+func TestDiskImageUKIRequiresPackages(t *testing.T) {
+	img := image.NewDiskImage(&platform.Data{Arch: arch.ARCH_X86_64, ImageFormat: platform.FORMAT_RAW}, "disk.raw")
+	img.UKI = &image.UKIConfig{}
+	mf := manifest.New()
+	_, err := img.InstantiateManifest(&mf, nil, &runner.Fedora{}, nil)
+	require.NoError(t, err)
+	_, err = mf.GetPackageSetChains()
+	require.ErrorContains(t, err, "UKI requires a kernel package")
 }

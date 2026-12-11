@@ -251,6 +251,11 @@ type OS struct {
 	platform  platform.Platform
 	kernelVer string
 
+	// KernelSource provides the kernel installed in a separate build tree.
+	KernelSource *UKI
+	// CopyUKIModules copies matching modules from KernelSource into the OS tree.
+	CopyUKIModules bool
+
 	OSProduct string
 	OSVersion string
 	OSNick    string
@@ -285,7 +290,7 @@ func (p *OS) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 		partitionTablePackages = p.PartitionTable.GetBuildPackages()
 	}
 
-	if p.OSCustomizations.KernelName != "" {
+	if p.OSCustomizations.KernelName != "" && p.KernelSource == nil {
 		kernelSpec := p.OSCustomizations.KernelName
 		if p.OSCustomizations.KernelVersion != "" {
 			kernelSpec += "-" + p.OSCustomizations.KernelVersion
@@ -419,6 +424,9 @@ func (p *OS) getBuildPackages(distro Distro) ([]string, error) {
 		packages = append(packages, p.PartitionTable.GetBuildPackages()...)
 	}
 	packages = append(packages, "rpm")
+	if p.KernelSource != nil && p.CopyUKIModules {
+		packages = append(packages, "coreutils")
+	}
 	if p.OSTreeRef != "" {
 		packages = append(packages, "rpm-ostree")
 	}
@@ -497,6 +505,9 @@ func (p *OS) getOSTreeCommits() []ostree.CommitSpec {
 
 // KernelVersion returns the kernel release resolved during manifest serialization.
 func (p *OS) KernelVersion() string {
+	if p.KernelSource != nil {
+		return p.KernelSource.kernelVer
+	}
 	return p.kernelVer
 }
 
@@ -525,7 +536,7 @@ func (p *OS) serializeStart(inputs Inputs) error {
 		p.ostreeParentSpec = &inputs.Commits[0]
 	}
 
-	if p.OSCustomizations.KernelName != "" {
+	if p.OSCustomizations.KernelName != "" && p.KernelSource == nil {
 		kernelPkg, err := p.depsolveResult.Transactions.FindPackage(p.OSCustomizations.KernelName)
 		if err != nil {
 			return fmt.Errorf("OS: %w", err)
@@ -574,6 +585,10 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 		// https://github.com/osbuild/image-builder/issues/624
 		baseRPMOptions.DisableDracut = true
 	}
+	if p.KernelSource != nil {
+		// The separate UKI pipeline handles initramfs generation.
+		baseRPMOptions.DisableDracut = true
+	}
 
 	bootloader := p.platform.GetBootloader()
 
@@ -617,6 +632,14 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 		return osbuild.Pipeline{}, err
 	}
 	pipeline.AddStages(rpmStages...)
+
+	if p.KernelSource != nil && p.CopyUKIModules {
+		kernelVersion := p.KernelVersion()
+		if kernelVersion == "" {
+			return osbuild.Pipeline{}, fmt.Errorf("OS: UKI kernel release is not available")
+		}
+		pipeline.AddStage(osbuild.NewKernelModulesCopyStage(kernelVersion, p.KernelSource.Name()))
+	}
 
 	for idx := range p.OSCustomizations.RPMMacros {
 		pipeline.AddStage(osbuild.NewRPMMacrosStage(&p.OSCustomizations.RPMMacros[idx]))
@@ -848,29 +871,25 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 	}
 
 	if pt := p.PartitionTable; pt != nil {
-		rootUUID, kernelOptions, err := osbuild.GenImageKernelOptions(p.PartitionTable, p.DiskCustomizations.MountConfiguration)
+		rootUUID, kernelOptions, err := p.OSCustomizations.KernelCommandLine(pt, p.DiskCustomizations.MountConfiguration)
 		if err != nil {
 			return osbuild.Pipeline{}, err
 		}
-		kernelOptions = append(kernelOptions, p.OSCustomizations.KernelOptionsAppend...)
 
-		dracutOptions := &osbuild.DracutStageOptions{
-			Kernel: []string{p.kernelVer},
-		}
+		// A separate UKI builds its own initramfs.
+		if p.KernelSource == nil && (p.OSCustomizations.Hostonly || p.OSCustomizations.FIPS) {
+			dracutOptions := &osbuild.DracutStageOptions{
+				Kernel: []string{p.KernelVersion()},
+			}
 
-		if p.OSCustomizations.Hostonly {
-			dracutOptions.EarlyMicrocode = true
-			dracutOptions.Reproducible = true
-		}
+			if p.OSCustomizations.Hostonly {
+				dracutOptions.EarlyMicrocode = true
+				dracutOptions.Reproducible = true
+			}
 
-		if p.OSCustomizations.FIPS {
-			kernelOptions = append(kernelOptions, osbuild.GenFIPSKernelOptions(p.PartitionTable)...)
-			dracutOptions.AddModules = []string{"fips"}
-		}
-
-		// Only regenerate the initramfs if it should be hostonly or we're FIPS enabled
-		// options have been set previously if that's the case
-		if p.OSCustomizations.Hostonly || p.OSCustomizations.FIPS {
+			if p.OSCustomizations.FIPS {
+				dracutOptions.AddModules = []string{"fips"}
+			}
 			pipeline.AddStage(osbuild.NewDracutStage(dracutOptions))
 		}
 
@@ -894,13 +913,13 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
-			csvfile, err := ukiBootCSVfile(espMountpoint, p.platform.GetArch(), p.kernelVer, p.platform.GetUEFIVendor())
+			csvfile, err := ukiBootCSVfile(espMountpoint, p.platform.GetArch(), p.KernelVersion(), p.platform.GetUEFIVendor())
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
 			p.addStagesForAllFilesAndInlineData(&pipeline, []*fsnode.File{csvfile})
 
-			stages, err := maybeAddHMACandDirStage(p.depsolveResult.Transactions.AllPackages(), espMountpoint, p.kernelVer)
+			stages, err := maybeAddHMACandDirStage(p.depsolveResult.Transactions.AllPackages(), espMountpoint, p.KernelVersion())
 			if err != nil {
 				return osbuild.Pipeline{}, err
 			}
@@ -1114,6 +1133,20 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
+// Generate the kernel command line based on the partition table and mount configuration this can contain
+// things such as the root filesystem/partition UUID, etc.
+func (c *OSCustomizations) KernelCommandLine(pt *disk.PartitionTable, mountConfiguration osbuild.MountConfiguration) (string, []string, error) {
+	rootUUID, options, err := osbuild.GenImageKernelOptions(pt, mountConfiguration)
+	if err != nil {
+		return "", nil, err
+	}
+	options = append(options, c.KernelOptionsAppend...)
+	if c.FIPS {
+		options = append(options, osbuild.GenFIPSKernelOptions(pt)...)
+	}
+	return rootUUID, options, nil
+}
+
 func prependKernelCmdlineStage(pipeline osbuild.Pipeline, rootUUID string, kernelOptions []string) osbuild.Pipeline {
 	kernelStage := osbuild.NewKernelCmdlineStage(osbuild.NewKernelCmdlineStageOptions(rootUUID, strings.Join(kernelOptions, " ")))
 	pipeline.Stages = append([]*osbuild.Stage{kernelStage}, pipeline.Stages...)
@@ -1179,13 +1212,13 @@ func grubStage(p *OS, pt *disk.PartitionTable, kernelOptions []string) *osbuild.
 				kernelOptions,
 				p.platform.GetBIOSPlatform(),
 				p.platform.GetUEFIVendor(),
-				osbuild.MakeGrub2MenuEntries(id, p.kernelVer, product, hasRescue),
+				osbuild.MakeGrub2MenuEntries(id, p.KernelVersion(), product, hasRescue),
 			),
 		)
 	} else {
 		options := osbuild.NewGrub2StageOptions(pt,
 			strings.Join(kernelOptions, " "),
-			p.kernelVer,
+			p.KernelVersion(),
 			p.platform.GetUEFIVendor() != "",
 			p.platform.GetBIOSPlatform(),
 			p.platform.GetUEFIVendor(), false)
@@ -1259,7 +1292,7 @@ func findESPMountpoint(pt *disk.PartitionTable) (string, error) {
 	})
 
 	if espMountpoint == "" {
-		return "", fmt.Errorf("failed to find mountpoint for ESP when generating boot CSV file")
+		return "", fmt.Errorf("failed to find mountpoint for ESP")
 	}
 
 	return espMountpoint, nil

@@ -511,6 +511,7 @@ type ImageTypeYAML struct {
 	// - "os": packages for the os
 	// - "installer": packages for the installer
 	// - "container": extra package into an iot container
+	// - "uki": packages for an isolated, experimental UKI build tree
 	//
 	// - "blueprint": unused AFAICT
 	// - "build": unused AFAICT
@@ -532,6 +533,11 @@ type ImageTypeYAML struct {
 	Compression string                      `yaml:"compression"`
 	Environment environment.EnvironmentConf `yaml:"environment"`
 	Bootable    bool                        `yaml:"bootable"`
+	UKISeparate bool                        `yaml:"uki_separate,omitempty"`
+	UKIStrategy manifest.UKIStrategy        `yaml:"uki_strategy,omitempty"`
+	UKIInstall  string                      `yaml:"uki_install,omitempty"`
+
+	UKICopyModules bool `yaml:"uki_copy_modules,omitempty"`
 
 	BootISO                 bool `yaml:"boot_iso"`
 	UseLegacyAnacondaConfig bool `yaml:"use_legacy_anaconda_config"`

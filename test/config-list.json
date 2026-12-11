@@ -269,6 +269,7 @@
         "generic-openstack",
         "generic-ova",
         "generic-qcow2",
+        "generic-uki",
         "generic-vhd",
         "generic-vmdk",
         "generic-vagrant-libvirt",

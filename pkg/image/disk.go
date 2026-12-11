@@ -45,6 +45,12 @@ type FileConfig struct {
 	Compression string
 }
 
+type UKIConfig struct {
+	PackageSet  rpmmd.PackageSet
+	Strategy    manifest.UKIStrategy
+	CopyModules bool
+}
+
 type DiskImage struct {
 	Base
 
@@ -57,6 +63,9 @@ type DiskImage struct {
 	Sysexts    []SysextConfig
 	Partitions []PartitionConfig
 	Files      []FileConfig
+
+	// UKI enables building the selected kernel in a separate pipeline.
+	UKI *UKIConfig
 
 	// Control the VPC subformat use of force_size
 	VPCForceSize *bool
@@ -80,8 +89,33 @@ func (img *DiskImage) InstantiateManifest(m *manifest.Manifest,
 	runner runner.Runner,
 	rng *rand.Rand) (*artifact.Artifact, error) {
 
+	// We can't support FIPS yet as it needs some longer though about things; most
+	// problematic is that we would need to hard-code HMAC sidecar filenames but we
+	// can't *know* that name. We probably also do this wrong in non-UKI type builds.
+	if img.UKI != nil && img.OSCustomizations.FIPS {
+		return nil, fmt.Errorf("FIPS is not supported with a separate UKI")
+	}
+
 	buildPipeline := addBuildBootstrapPipelines(m, runner, repos, img.BuildOptions)
 	buildPipeline.Checkpoint()
+
+	var uki *manifest.UKI
+	if img.UKI != nil {
+		uki = manifest.NewUKI(buildPipeline, repos)
+		uki.PackageSet = img.UKI.PackageSet
+		uki.PackageSet.InstallWeakDeps = img.OSCustomizations.InstallWeakDeps
+		uki.BaseRPMOptions = *img.OSCustomizations.BaseRPMOptions.Clone()
+		uki.KernelName = img.OSCustomizations.KernelName
+		uki.KernelVersion = img.OSCustomizations.KernelVersion
+		uki.Strategy = img.UKI.Strategy
+		if img.PartitionTable != nil {
+			rootUUID, options, err := img.OSCustomizations.KernelCommandLine(img.PartitionTable, img.DiskCustomizations.MountConfiguration)
+			if err != nil {
+				return nil, fmt.Errorf("cannot configure UKI kernel command line: %w", err)
+			}
+			uki.KernelCmdline = osbuild.NewKernelCmdlineStageOptions(rootUUID, strings.Join(options, " "))
+		}
+	}
 
 	osPipeline := manifest.NewOS(buildPipeline, img.platform, repos)
 	osPipeline.PartitionTable = img.PartitionTable
@@ -91,6 +125,10 @@ func (img *DiskImage) InstantiateManifest(m *manifest.Manifest,
 	osPipeline.OSProduct = img.OSProduct
 	osPipeline.OSVersion = img.OSVersion
 	osPipeline.OSNick = img.OSNick
+	if img.UKI != nil {
+		osPipeline.KernelSource = uki
+		osPipeline.CopyUKIModules = img.UKI.CopyModules
+	}
 
 	for _, sysext := range img.Sysexts {
 		var depsolveRef manifest.Pipeline

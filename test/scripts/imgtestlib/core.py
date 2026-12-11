@@ -35,7 +35,7 @@ CAN_BOOT_TEST = {
     "x86_64": [
         "image-installer", "minimal-installer", "network-installer",
         "everything-network-installer", "server-network-installer",
-        "qcow2", "generic-qcow2", "cloud-qcow2",
+        "qcow2", "generic-qcow2", "cloud-qcow2", "generic-uki",
         "raw", "vmdk",
         "wsl", "generic-wsl",
         "generic-iso",

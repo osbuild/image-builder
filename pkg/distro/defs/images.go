@@ -686,6 +686,7 @@ func isoCustomizations(t ISOImageType, c *blueprint.Customizations, architecture
 
 func diskCustomizations(t *imageType) (manifest.DiskCustomizations, error) {
 	diskCust := manifest.NewDiskCustomizations()
+	diskCust.UKIInstall = t.ukiInstall
 
 	diskConfig := t.getDefaultDiskConfig()
 
@@ -847,6 +848,16 @@ func diskImage(t *imageType,
 		return nil, err
 	}
 	img.OSCustomizations.PayloadRepos = payloadRepos
+	if t.ukiSeparate {
+		if img.OSCustomizations.KernelName == "" {
+			return nil, fmt.Errorf("uki_separate requires a kernel selection")
+		}
+		img.UKI = &image.UKIConfig{
+			PackageSet:  t.packageSets["uki"],
+			Strategy:    t.ukiStrategy,
+			CopyModules: t.ukiCopyModules,
+		}
+	}
 
 	img.DiskCustomizations, err = diskCustomizations(t)
 	if err != nil {
