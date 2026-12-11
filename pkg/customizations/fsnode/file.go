@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"slices"
 
 	"github.com/osbuild/image-builder/internal/common"
 )
@@ -47,6 +48,27 @@ func (f *File) UnmarshalYAML(unmarshal func(any) error) error {
 
 func (f *File) URI() string {
 	return f.uri
+}
+
+// Clone returns a deep copy of the File.
+func (f File) Clone() File {
+	var modeClone *os.FileMode
+	if mode := f.baseFsNode.baseFsNodeJSON.Mode; mode != nil {
+		m := *mode
+		modeClone = &m
+	}
+	return File{
+		baseFsNode: baseFsNode{
+			baseFsNodeJSON: baseFsNodeJSON{
+				Path:  f.baseFsNode.baseFsNodeJSON.Path,
+				Mode:  modeClone,
+				User:  f.baseFsNode.baseFsNodeJSON.User,
+				Group: f.baseFsNode.baseFsNodeJSON.Group,
+			},
+		},
+		data: slices.Clone(f.data),
+		uri:  f.uri,
+	}
 }
 
 // NewFile creates a new file with the given path, data, mode, user and group.

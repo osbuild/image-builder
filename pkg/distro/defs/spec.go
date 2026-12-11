@@ -427,6 +427,8 @@ func pclone[T any](p *T) *T {
 // and the returned ImageSpec have no shared data.
 func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 
+	allPackageSets := clonePackageSets(it.packageSets)
+
 	spec := ImageSpec{
 		Names:       append([]string{it.Name()}, it.Aliases()...),
 		Filename:    it.Filename(),
@@ -446,7 +448,11 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 					InstallLangs:    slices.Clone(it.imageConfig.InstallLangs),
 					ExcludeDocs:     v(it.imageConfig.ExcludeDocs),
 				},
-				Sets: nil,
+				// The names of package sets on ImageSpec are arbitrary and
+				// carry no meaning. They are used to identify the purpose or
+				// source of a set of packages when defining an image, but do
+				// not affect the manifest generation
+				Sets: map[string]rpmmd.PackageSet{"os": allPackageSets["os"]},
 			},
 			OSTree: OSTreeCommitConfig{
 				Name:       it.ostree.Name,
@@ -454,7 +460,7 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 				Ref:        it.OSTreeRef(),
 				URL:        it.OSTreeURL(),
 			},
-			Files: nil,
+			Files: cloneFiles(it.imageConfig.Files),
 		},
 		System: SystemConfig{
 			KernelOptions:       slices.Clone(it.imageConfig.KernelOptions),
@@ -570,7 +576,11 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 					InstallLangs:    nil,   // no imageType equivalent
 					ExcludeDocs:     false, // no imageType equivalent
 				},
-				Sets: nil,
+				// The names of package sets on ImageSpec are arbitrary and
+				// carry no meaning. They are used to identify the purpose or
+				// source of a set of packages when defining an image, but do
+				// not affect the manifest generation
+				Sets: map[string]rpmmd.PackageSet{"installer": allPackageSets["installer"]},
 			},
 		},
 		Partitioning: PartitioningConfig{
@@ -595,4 +605,70 @@ func machineIDfirstBoot(idUninit *bool) string {
 	}
 
 	return ""
+}
+
+func clonePackageSets(sets map[string]rpmmd.PackageSet) map[string]rpmmd.PackageSet {
+	if len(sets) == 0 {
+		return nil
+	}
+
+	clone := make(map[string]rpmmd.PackageSet, len(sets))
+	for name, ps := range sets {
+		clone[name] = rpmmd.PackageSet{
+			Include:         slices.Clone(ps.Include),
+			Exclude:         slices.Clone(ps.Exclude),
+			EnabledModules:  slices.Clone(ps.EnabledModules),
+			Repositories:    cloneRepositories(ps.Repositories),
+			InstallWeakDeps: ps.InstallWeakDeps,
+		}
+	}
+	return clone
+}
+
+func cloneRepositories(repos []rpmmd.RepoConfig) []rpmmd.RepoConfig {
+	if len(repos) == 0 {
+		return nil
+	}
+
+	clone := make([]rpmmd.RepoConfig, len(repos))
+	for idx, repo := range repos {
+		clone[idx] = rpmmd.RepoConfig{
+			Id:             repo.Id,
+			Name:           repo.Name,
+			BaseURLs:       slices.Clone(repo.BaseURLs),
+			Metalink:       repo.Metalink,
+			MirrorList:     repo.MirrorList,
+			GPGKeys:        slices.Clone(repo.GPGKeys),
+			CheckGPG:       pclone(repo.CheckGPG),
+			CheckRepoGPG:   pclone(repo.CheckRepoGPG),
+			Priority:       pclone(repo.Priority),
+			IgnoreSSL:      pclone(repo.IgnoreSSL),
+			MetadataExpire: repo.MetadataExpire,
+			ModuleHotfixes: pclone(repo.ModuleHotfixes),
+			RHSM:           repo.RHSM,
+			Enabled:        pclone(repo.Enabled),
+			ImageTypeTags:  slices.Clone(repo.ImageTypeTags),
+			PackageSets:    slices.Clone(repo.PackageSets),
+			SSLCACert:      repo.SSLCACert,
+			SSLClientKey:   repo.SSLClientKey,
+			SSLClientCert:  repo.SSLClientCert,
+			Username:       repo.Username,
+			Password:       repo.Password,
+		}
+	}
+	return clone
+}
+
+// cloneFiles clones each element of files and returns a new slice. Note that
+// the input is a slice of pointers but the function returns a slice of
+// [fsnode.File].
+func cloneFiles(files []*fsnode.File) []fsnode.File {
+	if len(files) == 0 {
+		return nil
+	}
+	clone := make([]fsnode.File, len(files))
+	for idx, file := range files {
+		clone[idx] = file.Clone()
+	}
+	return clone
 }
