@@ -1,5 +1,116 @@
 ---
 distros:
+  - &rhel11
+    name: "rhel-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'rhel-11\.[0-9]{1,2}'
+    distro_like: rhel-11
+    product: "Red Hat Enterprise Linux"
+    os_version: "11.{{.MinorVersion}}"
+    release_version: 11
+    module_platform_id: "platform:el11"
+    vendor: "redhat"
+    default_fs_type: "xfs"
+    defs_path: rhel-11
+    iso_label_tmpl: "RHEL-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-0-BaseOS-{{.Arch}}"
+    runner:
+      # Yes, the trailing zero here is expected; it's to make runner version comparison
+      # work in `osbuild` until we fix it *properly*.
+      name: "org.osbuild.rhel{{.MajorVersion}}{{.MinorVersion}}0"
+      build_packages: &rhel11_runner_build_packages
+        - "glibc"  # ldconfig
+        - "systemd"  # systemd-tmpfiles and systemd-sysusers
+        - "python3"  # osbuild stages
+    conditions:
+      "some image types are rhel-only":
+        when:
+          not_distro_name: "rhel"
+        ignore_image_types:
+          - ami-nvidia
+          - ami-nvidia-xz
+          - azure-cvm
+          - azure-rhui
+          - azure-sap-rhui
+          - azure-sapapps-rhui
+          - ec2-sap
+          - ec2-ha
+          - ec2-cvm
+      "some image types are non-rhel-only":
+        when:
+          distro_name: "rhel"
+        ignore_image_types:
+          - azure
+          - container
+          - container-minimal
+    # rhel & centos share the same list of allowed profiles so a
+    # single allow list can be used
+    oscap_profiles_allowlist: &oscap_profile_allowlist_rhel_11
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_enhanced"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_high"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_intermediary"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_minimal"
+      - "xccdf_org.ssgproject.content_profile_bsi"
+      - "xccdf_org.ssgproject.content_profile_cis"
+      - "xccdf_org.ssgproject.content_profile_cis_server_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l2"
+      - "xccdf_org.ssgproject.content_profile_cui"
+      - "xccdf_org.ssgproject.content_profile_e8"
+      - "xccdf_org.ssgproject.content_profile_hipaa"
+      - "xccdf_org.ssgproject.content_profile_ism_o"
+      - "xccdf_org.ssgproject.content_profile_ism_o_secret"
+      - "xccdf_org.ssgproject.content_profile_ism_o_top_secret"
+      - "xccdf_org.ssgproject.content_profile_ospp"
+      - "xccdf_org.ssgproject.content_profile_pci-dss"
+      - "xccdf_org.ssgproject.content_profile_stig"
+      - "xccdf_org.ssgproject.content_profile_stig_gui"
+    bootstrap_containers:
+      x86_64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      aarch64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      ppc64le: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      s390x: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+    image_config:
+      default:
+        default_kernel: "kernel"
+        default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-rhel11-ds.xml"
+        install_weak_deps: true
+        locale: "C.UTF-8"
+        permissive_rhc: true
+        sysconfig:
+          networking: true
+          no_zero_conf: true
+        timezone: "UTC"
+        update_default_kernel: true
+      conditions:
+        "centos oscap datastream path":
+          when:
+            distro_name: "centos"
+          shallow_merge:
+            default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-cs11-ds.xml"
+
+  - &centos11
+    <<: *rhel11
+    name: centos-11
+    distro_like: rhel-11
+    product: "CentOS Stream"
+    os_version: "11-stream"
+    release_version: 11
+    module_platform_id: "platform:el11"
+    vendor: "centos"
+    default_fs_type: "xfs"
+    defs_path: rhel-11
+    iso_label_tmpl: "CentOS-Stream-{{.Distro.MajorVersion}}-BaseOS-{{.Arch}}"
+    runner:
+      name: org.osbuild.centos11
+      build_packages: *rhel11_runner_build_packages
+    oscap_profiles_allowlist: *oscap_profile_allowlist_rhel_11
+    bootstrap_containers:
+      # we need the toolbox container because stock centos has e.g. no
+      # mount util
+      x86_64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      aarch64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      s390x: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      ppc64le: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+
   - &rhel10
     name: "rhel-{{.MajorVersion}}.{{.MinorVersion}}"
     match: 'rhel-10\.[0-9]{1,2}'

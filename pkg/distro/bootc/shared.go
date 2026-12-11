@@ -96,6 +96,8 @@ func GetDistroAndRunner(osRelease osinfo.OSRelease) (manifest.Distro, runner.Run
 			return manifest.DISTRO_EL9, r, nil
 		case 10:
 			return manifest.DISTRO_EL10, r, nil
+		case 11:
+			return manifest.DISTRO_EL11, r, nil
 		default:
 			olog.Printf("Unknown CentOS version %d, using default distro for manifest generation", version)
 			return manifest.DISTRO_NULL, r, nil
@@ -119,6 +121,8 @@ func GetDistroAndRunner(osRelease osinfo.OSRelease) (manifest.Distro, runner.Run
 			return manifest.DISTRO_EL9, r, nil
 		case 10:
 			return manifest.DISTRO_EL10, r, nil
+		case 11:
+			return manifest.DISTRO_EL11, r, nil
 		default:
 			olog.Printf("Unknown Oracle Linux version %d, using default distro for manifest generation", major)
 			return manifest.DISTRO_NULL, r, nil
@@ -146,6 +150,8 @@ func GetDistroAndRunner(osRelease osinfo.OSRelease) (manifest.Distro, runner.Run
 			return manifest.DISTRO_EL9, r, nil
 		case 10:
 			return manifest.DISTRO_EL10, r, nil
+		case 11:
+			return manifest.DISTRO_EL11, r, nil
 		default:
 			olog.Printf("Unknown RHEL version %d, using default distro for manifest generation", major)
 			return manifest.DISTRO_NULL, r, nil
