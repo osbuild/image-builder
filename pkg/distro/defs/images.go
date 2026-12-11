@@ -502,6 +502,10 @@ func installerCustomizations(t *imageType, c *blueprint.Customizations, o distro
 			isc.CopyDTBsToISO = true
 		}
 
+		if copyDTBsToESP := installerConfig.CopyDTBsToESP; copyDTBsToESP != nil {
+			isc.CopyDTBsToESP = *copyDTBsToESP
+		}
+
 		if installerConfig.Payload != nil {
 			if location := installerConfig.Payload.Location; location != nil {
 				isc.Payload.Location = *location
