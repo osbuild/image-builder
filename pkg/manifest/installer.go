@@ -134,6 +134,10 @@ type InstallerCustomizations struct {
 	// CopyDTBsToISO copies device tree blobs from the anaconda tree into /images/dtbs/ on the ISO
 	CopyDTBsToISO bool
 
+	// CopyDTBsToESP copies all device tree blobs from the anaconda tree under /dtbs/
+	// on the installer ESP, preserving subdirectories.
+	CopyDTBsToESP bool
+
 	// Install weak dependencies in the installer environment
 	InstallWeakDeps bool
 

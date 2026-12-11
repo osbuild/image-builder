@@ -501,6 +501,14 @@ func (p *AnacondaInstallerISOTree) serialize() (osbuild.Pipeline, error) {
 		p.Files = append(p.Files, files...)
 	}
 
+	if p.InstallerCustomizations.CopyDTBsToESP {
+		stages, err := p.copyDTBsToESPStages()
+		if err != nil {
+			return osbuild.Pipeline{}, fmt.Errorf("cannot copy DTBs to ESP: %w", err)
+		}
+		pipeline.AddStages(stages...)
+	}
+
 	if p.anacondaPipeline.Type == AnacondaInstallerTypePayload {
 		// the following pipelines are only relevant for payload installers
 		switch {
@@ -1017,4 +1025,40 @@ func makeKickstartSubscriptionPost(source, dest string) []osbuild.PostOptions {
 			Commands: []string{"systemctl enable osbuild-subscription-register.service"},
 		},
 	}
+}
+
+// copyDTBsToESPStages copies all DTBs into the already populated EFI boot image.
+func (p *AnacondaInstallerISOTree) copyDTBsToESPStages() ([]*osbuild.Stage, error) {
+	if !slices.ContainsFunc(p.bootloaders, func(loader ISOBootloader) bool {
+		_, ok := loader.(*EFIBootTree)
+		return ok
+	}) {
+		return nil, fmt.Errorf("EFI bootloader is required")
+	}
+
+	rootMount, mounts, devices, err := osbuild.GenMountsDevicesFromPT("images/efiboot.img", p.PartitionTable)
+	if err != nil {
+		return nil, err
+	}
+
+	mkdirOptions := &osbuild.MkdirStageOptions{
+		Paths: []osbuild.MkdirStagePath{
+			{Path: fmt.Sprintf("mount://%s/dtbs", rootMount), ExistOk: true},
+		},
+	}
+	copyOptions := &osbuild.CopyStageOptions{
+		Paths: []osbuild.CopyStagePath{
+			{
+				From: fmt.Sprintf("input://anaconda-tree/boot/dtb-%s/", p.anacondaPipeline.kernelVer),
+				To:   fmt.Sprintf("mount://%s/dtbs/", rootMount),
+			},
+		},
+	}
+
+	mkdirStage := osbuild.NewMkdirStage(mkdirOptions)
+	mkdirStage.Devices = devices
+	mkdirStage.Mounts = mounts
+	copyStage := osbuild.NewCopyStage(copyOptions,
+		osbuild.NewPipelineTreeInputs("anaconda-tree", p.anacondaPipeline.Name()), devices, mounts)
+	return []*osbuild.Stage{mkdirStage, copyStage}, nil
 }
