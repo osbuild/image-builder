@@ -96,6 +96,9 @@ type imageType struct {
 
 	image imageFunc
 
+	// maintain the function name to make conversions to ImageSpec easier
+	functionName string
+
 	ostreeRef string
 }
 
@@ -223,6 +226,9 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 	default:
 		return imageType{}, fmt.Errorf("unknown image func: %v for %v", imgYAML.Image, imgYAML.Name())
 	}
+
+	// keep the function name as a string as well for easier conversion to ImageSpec
+	it.functionName = imgYAML.Image
 
 	if err := it.expandOSTreeRefTemplate(ar, d.ID()); err != nil {
 		return imageType{}, err
