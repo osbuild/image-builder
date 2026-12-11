@@ -456,7 +456,7 @@ func (p *AnacondaInstallerISOTree) serialize() (osbuild.Pipeline, error) {
 	if p.InstallerCustomizations.CopyDTBsToISO {
 		pipeline.AddStage(osbuild.NewMkdirStage(&osbuild.MkdirStageOptions{
 			Paths: []osbuild.MkdirStagePath{
-				{Path: "/images/dtbs"},
+				{Path: "/images/dtb"},
 			},
 		}))
 
@@ -466,7 +466,7 @@ func (p *AnacondaInstallerISOTree) serialize() (osbuild.Pipeline, error) {
 				Paths: []osbuild.CopyStagePath{
 					{
 						From: fmt.Sprintf("input://%s/%s", inputName, dtbSrc),
-						To:   "tree:///images/dtbs/",
+						To:   "tree:///images/dtb/",
 					},
 				},
 			},
@@ -1043,14 +1043,14 @@ func (p *AnacondaInstallerISOTree) copyDTBsToESPStages() ([]*osbuild.Stage, erro
 
 	mkdirOptions := &osbuild.MkdirStageOptions{
 		Paths: []osbuild.MkdirStagePath{
-			{Path: fmt.Sprintf("mount://%s/dtbs", rootMount), ExistOk: true},
+			{Path: fmt.Sprintf("mount://%s/dtb", rootMount), ExistOk: true},
 		},
 	}
 	copyOptions := &osbuild.CopyStageOptions{
 		Paths: []osbuild.CopyStagePath{
 			{
 				From: fmt.Sprintf("input://anaconda-tree/boot/dtb-%s/", p.anacondaPipeline.kernelVer),
-				To:   fmt.Sprintf("mount://%s/dtbs/", rootMount),
+				To:   fmt.Sprintf("mount://%s/dtb/", rootMount),
 			},
 		},
 	}

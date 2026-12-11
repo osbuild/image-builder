@@ -131,10 +131,10 @@ type InstallerCustomizations struct {
 	// array of source (in anaconda-tree) and destination (in iso-tree).
 	ISOFiles [][2]string
 
-	// CopyDTBsToISO copies device tree blobs from the anaconda tree into /images/dtbs/ on the ISO
+	// CopyDTBsToISO copies device tree blobs from the anaconda tree into /images/dtb/ on the ISO
 	CopyDTBsToISO bool
 
-	// CopyDTBsToESP copies all device tree blobs from the anaconda tree under /dtbs/
+	// CopyDTBsToESP copies all device tree blobs from the anaconda tree under /dtb/
 	// on the installer ESP, preserving subdirectories.
 	CopyDTBsToESP bool
 

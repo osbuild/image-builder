@@ -1080,12 +1080,12 @@ func TestAnacondaISOTreeCopyDTBsToESP(t *testing.T) {
 				var espCopy, espMkdir *osbuild.Stage
 				for _, stage := range sp.Stages {
 					if opts, ok := stage.Options.(*osbuild.MkdirStageOptions); ok {
-						if opts.Paths[0].Path == "mount://-/dtbs" {
+						if opts.Paths[0].Path == "mount://-/dtb" {
 							espMkdir = stage
 						}
 					}
 					if opts, ok := stage.Options.(*osbuild.CopyStageOptions); ok {
-						if opts.Paths[0].To == "mount://-/dtbs/" {
+						if opts.Paths[0].To == "mount://-/dtb/" {
 							espCopy = stage
 						}
 					}
@@ -1107,9 +1107,9 @@ func TestAnacondaISOTreeCopyDTBsToESP(t *testing.T) {
 				assert.True(t, strings.HasPrefix(paths[0].From, "input://anaconda-tree/boot/dtb-"))
 				// The trailing slash copies directory contents, preserving vendor directories.
 				assert.True(t, strings.HasSuffix(paths[0].From, "/"))
-				assert.Equal(t, "mount://-/dtbs/", paths[0].To)
+				assert.Equal(t, "mount://-/dtb/", paths[0].To)
 				assert.Equal(t, []osbuild.MkdirStagePath{
-					{Path: "mount://-/dtbs", ExistOk: true},
+					{Path: "mount://-/dtb", ExistOk: true},
 				}, espMkdir.Options.(*osbuild.MkdirStageOptions).Paths)
 			})
 		}
