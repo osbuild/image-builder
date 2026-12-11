@@ -24,7 +24,7 @@ func TestBootType(t *testing.T) {
 	rng := rand.New(source)
 
 	runner := &runner.Fedora{Version: 44}
-	pt := disk.EFIBootPartitionTable(rng)
+	pt := disk.EFIBootPartitionTable(rng, 0)
 
 	type results struct {
 		stages []string
