@@ -632,6 +632,10 @@ func isoCustomizations(t ISOImageType, c *blueprint.Customizations, architecture
 			isc.BootType = *isoboot
 		}
 
+		if espSize := isoConfig.ESPSize; espSize != nil {
+			isc.ESPSize = *espSize
+		}
+
 		if isoroot := isoConfig.RootfsType; isoroot != nil {
 			isc.RootfsType = *isoroot
 		}

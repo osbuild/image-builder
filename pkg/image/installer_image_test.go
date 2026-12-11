@@ -11,6 +11,7 @@ import (
 	"github.com/osbuild/image-builder/pkg/container"
 	"github.com/osbuild/image-builder/pkg/customizations/anaconda"
 	"github.com/osbuild/image-builder/pkg/customizations/kickstart"
+	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/osbuild/image-builder/pkg/depsolvednf"
 	"github.com/osbuild/image-builder/pkg/image"
 	"github.com/osbuild/image-builder/pkg/manifest"
@@ -875,4 +876,29 @@ func TestNetInstallerDracut(t *testing.T) {
 
 	assert.Subset(t, addModules, testModules)
 	assert.Subset(t, addDrivers, testDrivers)
+}
+
+func TestInstallerESPSize(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		size datasizes.Size
+		want string
+	}{
+		{"default", 0, "20971520"},
+		{"custom", 64 * datasizes.MiB, "67108864"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := image.NewAnacondaContainerInstallerLegacy(testPlatform, "filename", container.SourceSpec{})
+			img.InstallerCustomizations.Product = product
+			img.InstallerCustomizations.OSVersion = osversion
+			img.ISOCustomizations.Label = isolabel
+			img.ISOCustomizations.ESPSize = tc.size
+			mfs := instantiateAndSerialize(t, img, mockPackageSets(), mockContainerSpecs(), nil)
+			pipeline := findPipelineFromOsbuildManifest(t, manifest.OSBuildManifest(mfs), "bootiso-tree")
+			stage := findStageFromOsbuildPipeline(t, pipeline, "org.osbuild.truncate")
+			assert.Equal(t, map[string]interface{}{
+				"filename": "images/efiboot.img", "size": tc.want,
+			}, stage["options"])
+		})
+	}
 }

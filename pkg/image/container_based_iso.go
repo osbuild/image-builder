@@ -83,7 +83,7 @@ func (img *ContainerBasedIso) InstantiateManifestFromContainer(m *manifest.Manif
 	bootloaders := img.Bootloaders(buildPipeline, kernelOpts)
 
 	isoTreePipeline := manifest.NewISOTree(buildPipeline, osTreePipeline, bootloaders)
-	isoTreePipeline.PartitionTable = disk.EFIBootPartitionTable(rng)
+	isoTreePipeline.PartitionTable = disk.EFIBootPartitionTable(rng, img.ISOCustomizations.ESPSize)
 	isoTreePipeline.Release = img.InstallerCustomizations.Release
 	isoTreePipeline.RootfsCompression = img.RootfsCompression
 	isoTreePipeline.RootfsType = img.ISOCustomizations.RootfsType

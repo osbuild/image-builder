@@ -3952,3 +3952,24 @@ func TestFindPartitionForMountpoint(t *testing.T) {
 		})
 	}
 }
+
+func TestEFIBootPartitionTableSize(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		size datasizes.Size
+		want datasizes.Size
+	}{
+		{"default", 0, 20 * datasizes.MiB},
+		{"custom", 64 * datasizes.MiB, 64 * datasizes.MiB},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// math/rand is good enough in this case.
+			/* #nosec G404 */
+			pt := disk.EFIBootPartitionTable(rand.New(rand.NewSource(0)), tc.size)
+			assert.Equal(t, tc.want, pt.Size)
+			size, err := pt.GetMountpointSize("/")
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, size)
+		})
+	}
+}

@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/osbuild/blueprint/pkg/blueprint"
 	"github.com/osbuild/image-builder/internal/common"
@@ -362,4 +364,19 @@ func TestInstallerCustomizationsCopyDTBs(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, isc.CopyDTBsToISO)
 	assert.True(t, isc.CopyDTBsToESP)
+}
+
+func TestISOCustomizationsESPSize(t *testing.T) {
+	it := isoTestImageType()
+	require.NoError(t, yaml.Unmarshal([]byte("esp_size: 64 MiB\n"), &it.isoConfig))
+	isc, err := isoCustomizations(it, nil, arch.ARCH_X86_64)
+	require.NoError(t, err)
+	assert.Equal(t, datasizes.Size(64*datasizes.MiB), isc.ESPSize)
+
+	// The size can be inherited or overridden by an image type.
+	inherited := (&distro.ISOConfig{}).InheritFrom(&it.isoConfig)
+	require.NotNil(t, inherited.ESPSize)
+	assert.Equal(t, isc.ESPSize, *inherited.ESPSize)
+	overridden := (&distro.ISOConfig{ESPSize: common.ToPtr(datasizes.Size(32 * datasizes.MiB))}).InheritFrom(&it.isoConfig)
+	assert.Equal(t, datasizes.Size(32*datasizes.MiB), *overridden.ESPSize)
 }
