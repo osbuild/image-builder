@@ -9,6 +9,7 @@ import (
 	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/osbuild/image-builder/pkg/disk"
 	"github.com/osbuild/image-builder/pkg/manifest"
+	"github.com/osbuild/image-builder/pkg/osbuild"
 	"github.com/osbuild/image-builder/pkg/rpmmd"
 )
 
@@ -479,10 +480,10 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 					Mask:    slices.Clone(it.imageConfig.MaskedServices),
 				},
 				Logind: SystemdLogind{
-					Configs: nil,
+					Configs: convertLogindDropins(it.imageConfig.SystemdLogind),
 				},
-				Dropins: nil,
-				Presets: nil,
+				Dropins: convertSystemdDropins(it.imageConfig.SystemdDropin),
+				Presets: convertSystemdPresets(it.imageConfig.Presets),
 			},
 			Init: InitConfig{
 				Dracut: nil,
@@ -671,4 +672,79 @@ func cloneFiles(files []*fsnode.File) []fsnode.File {
 		clone[idx] = file.Clone()
 	}
 	return clone
+}
+
+func convertLogindDropins(logindStageOptions []*osbuild.SystemdLogindStageOptions) SystemdLogindDropins {
+	if len(logindStageOptions) == 0 {
+		return nil
+	}
+
+	dropins := make([]SystemdLogindDropin, len(logindStageOptions))
+	for idx, options := range logindStageOptions {
+		dropins[idx] = SystemdLogindDropin{
+			Filename: options.Filename,
+			Config: LogindConfig{
+				NAutoVTs:  pclone(options.Config.Login.NAutoVTs),
+				ReserveVT: pclone(options.Config.Login.ReserveVT),
+			},
+		}
+	}
+	return dropins
+}
+
+func convertSystemdDropins(dropinsOptions []*osbuild.SystemdUnitStageOptions) SystemdDropins {
+	if len(dropinsOptions) == 0 {
+		return nil
+	}
+
+	dropins := make([]SystemdDropin, len(dropinsOptions))
+	for idx, options := range dropinsOptions {
+
+		var service SystemdDropinService
+		if options.Config.Service != nil {
+			envOptions := options.Config.Service.Environment
+			envVars := make([]KeyValue, len(envOptions))
+			for idx, env := range envOptions {
+				envVars[idx] = KeyValue{
+					Key:   env.Key,
+					Value: env.Value,
+				}
+			}
+
+			envFile := slices.Clone(options.Config.Service.EnvironmentFile)
+			service = SystemdDropinService{
+				Environment:     envVars,
+				EnvironmentFile: envFile,
+			}
+		}
+
+		dropins[idx] = SystemdDropin{
+			Unit:   options.Unit,
+			Dropin: options.Dropin,
+			Type:   string(options.UnitType),
+			Config: SystemdDropinConfig{
+				Service: service,
+				Unit: SystemdDropinUnit{
+					ConditionPathExists: v(options.Config.Unit).FileExists,
+				},
+			},
+		}
+	}
+	return dropins
+}
+
+func convertSystemdPresets(presetsOptions []osbuild.Preset) SystemdPresets {
+	if len(presetsOptions) == 0 {
+		return nil
+	}
+
+	presets := make([]SystemdPreset, len(presetsOptions))
+	for idx, options := range presetsOptions {
+		presets[idx] = SystemdPreset{
+			Name:  options.Name,
+			State: string(options.State),
+		}
+	}
+
+	return presets
 }
