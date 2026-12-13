@@ -179,6 +179,7 @@
       - "dracut-network"
       - "ethtool"
       - "fcoe-utils"
+      - "fedora-eln-release"
       - "gdb-gdbserver"
       - "glibc-all-langpacks"
       - "gnome-kiosk"
