@@ -432,6 +432,11 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 
 	allPackageSets := clonePackageSets(it.packageSets)
 
+	pt, err := clonePartitionTable(it.partitionTable)
+	if err != nil {
+		return ImageSpec{}, fmt.Errorf("partition table cloning failed: %w", err)
+	}
+
 	spec := ImageSpec{
 		Names:       append([]string{it.Name()}, it.Aliases()...),
 		Filename:    it.Filename(),
@@ -588,6 +593,7 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 		},
 		Partitioning: PartitioningConfig{
 			RequiredPartitionSizes: maps.Clone(it.requiredPartitionSizes),
+			PartitionTable:         pt,
 		},
 		DistributionName: it.arch.distro.Name(),
 		Depsolver:        "osbuild-depsolve-dnf",
@@ -870,4 +876,21 @@ func convertRPMmacros(macrosOptions *distro.RPMConfig) []RPMMacroFileConfig {
 	}
 
 	return configs
+}
+
+func clonePartitionTable(orig *disk.PartitionTable) (disk.PartitionTable, error) {
+	// The disk.PartitionTable type implements its own Clone() function. We
+	// wrap it here for error handling.
+	if orig == nil {
+		return disk.PartitionTable{}, nil
+	}
+
+	clone, ok := orig.Clone().(*disk.PartitionTable)
+	if !ok {
+		return disk.PartitionTable{}, fmt.Errorf("disk.PartitionTable.Clone() did not return a PartitionTable type")
+	}
+	if clone == nil {
+		return disk.PartitionTable{}, fmt.Errorf("disk.PartitionTable.Clone() returned nil")
+	}
+	return *clone, nil
 }
