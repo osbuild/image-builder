@@ -763,7 +763,7 @@ func (p *AnacondaInstaller) dracutStageOptions() (*osbuild.DracutStageOptions, e
 	options := osbuild.DracutStageOptions{
 		Kernel:         []string{p.kernelVer},
 		EarlyMicrocode: false,
-		AddModules:     []string{"pollcdrom", "qemu", "qemu-net"},
+		AddModules:     []string{"qemu", "qemu-net"},
 		Extra:          []string{"--xz"},
 		AddDrivers:     p.InstallerCustomizations.AdditionalDrivers,
 	}
@@ -793,6 +793,7 @@ func (p *AnacondaInstaller) dracutStageOptions() (*osbuild.DracutStageOptions, e
 		// Lorax calls the boot.iso dracut with:
 		// --nomdadmconf --nolvmconf --xz --install '/.buildstamp' --no-early-microcode
 		// --add 'fips anaconda pollcdrom qemu qemu-net prefixdevname-tools'
+		// `pollcdrom` has been dropped from dracut
 		options.Install = []string{"/.buildstamp"}
 		options.AddModules = append(options.AddModules, []string{
 			"fips",
@@ -807,6 +808,7 @@ func (p *AnacondaInstaller) dracutStageOptions() (*osbuild.DracutStageOptions, e
 		// livemedia-creator calls the live iso dracut with:
 		// --xz --no-hostonly -no-early-microcode --debug
 		// --add 'livenet dmsquash-live dmsquash-live-ntfs convertfs pollcdrom qemu qemu-net'
+		// `pollcdrom` has been dropped from dracut
 		options.AddModules = append(options.AddModules, []string{
 			"livenet",
 			"dmsquash-live",
