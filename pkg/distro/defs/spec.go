@@ -429,6 +429,9 @@ func pclone[T any](p *T) *T {
 // deep-clones all slices, maps and pointer types, so the original imageType
 // and the returned ImageSpec have no shared data.
 func ImageSpecFrom(it *imageType) (ImageSpec, error) {
+	if it == nil {
+		return ImageSpec{}, fmt.Errorf("cannot convert nil imageType")
+	}
 
 	allPackageSets := clonePackageSets(it.packageSets)
 
