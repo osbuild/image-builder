@@ -495,7 +495,7 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 			},
 			Time: TimeConfig{
 				Timezone:   v(it.imageConfig.Timezone),
-				NTPServers: nil,
+				NTPServers: convertNTPserverConfigs(it.imageConfig.TimeSynchronization),
 				LeapsecTz:  pclone(v(it.imageConfig.TimeSynchronization).LeapsecTz),
 			},
 			Modprobe: convertModprobeConfigs(it.imageConfig.Modprobe),
@@ -807,4 +807,23 @@ func convertModprobeCommands(cmdlistOptions osbuild.ModprobeConfigCmdList) Modpr
 		}
 	}
 	return commands
+}
+
+func convertNTPserverConfigs(tsOptions *osbuild.ChronyStageOptions) NTPServers {
+	if tsOptions == nil {
+		return nil
+	}
+
+	servers := make([]NTPServer, len(tsOptions.Servers))
+	for idx, options := range tsOptions.Servers {
+		servers[idx] = NTPServer{
+			Hostname: options.Hostname,
+			Minpoll:  pclone(options.Minpoll),
+			Maxpoll:  pclone(options.Maxpoll),
+			Iburst:   pclone(options.Iburst),
+			Prefer:   pclone(options.Prefer),
+		}
+	}
+
+	return servers
 }
