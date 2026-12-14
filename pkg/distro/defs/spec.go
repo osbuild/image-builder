@@ -26,17 +26,9 @@ type ImageSpec struct {
 	// (qcow2, ami) and its aliases.
 	Names []string `yaml:"names,omitempty"`
 
-	// The filename of the exported artifact
-	Filename string `yaml:"filename,omitempty"`
-
-	// MIMEType for the exported artifact
-	MIMEType string `yaml:"mime_type,omitempty"`
-
-	// Whether the exported artifact is a bootable image
-	Bootable bool `yaml:"bootable,omitempty"`
-
-	// Compression type for the exported artifact
-	Compression string `yaml:"compression,omitempty"`
+	// Artifact description and configuration. This defines the properties of
+	// the exported artifact itself.
+	Artifact ArtifactConfig `yaml:"artifact,omitempty"`
 
 	// List of pipeline names that should be exported when building this image
 	Exports []string `yaml:"exports,omitempty"`
@@ -94,6 +86,20 @@ type ImageSpec struct {
 	// TODO: link to a resource (internal or external) that names and describes
 	// the image functions.
 	FunctionName string `yaml:"function,omitempty"`
+}
+
+type ArtifactConfig struct {
+	// The filename of the exported artifact
+	Filename string `yaml:"filename,omitempty"`
+
+	// MIMEType for the exported artifact
+	MIMEType string `yaml:"mime_type,omitempty"`
+
+	// Whether the exported artifact is a bootable image
+	Bootable bool `yaml:"bootable,omitempty"`
+
+	// Compression type for the exported artifact
+	Compression string `yaml:"compression,omitempty"`
 }
 
 type BlueprintConfig struct {
@@ -441,11 +447,13 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 	}
 
 	spec := ImageSpec{
-		Names:       append([]string{it.Name()}, it.Aliases()...),
-		Filename:    it.Filename(),
-		MIMEType:    it.MIMEType(),
-		Bootable:    it.bootable,
-		Compression: it.compression,
+		Names: append([]string{it.Name()}, it.Aliases()...),
+		Artifact: ArtifactConfig{
+			Filename:    it.Filename(),
+			MIMEType:    it.MIMEType(),
+			Bootable:    it.bootable,
+			Compression: it.compression,
+		},
 		Exports:     slices.Clone(it.Exports()),
 		DefaultSize: it.defaultSize,
 		Blueprint: BlueprintConfig{
