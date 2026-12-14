@@ -9,6 +9,7 @@ import (
 	"github.com/osbuild/image-builder/pkg/customizations/fsnode"
 	"github.com/osbuild/image-builder/pkg/datasizes"
 	"github.com/osbuild/image-builder/pkg/disk"
+	"github.com/osbuild/image-builder/pkg/distro"
 	"github.com/osbuild/image-builder/pkg/manifest"
 	"github.com/osbuild/image-builder/pkg/osbuild"
 	"github.com/osbuild/image-builder/pkg/rpmmd"
@@ -516,7 +517,7 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 				},
 			},
 			RPM: RPMConfig{
-				Macros: nil,
+				Macros: convertRPMmacros(it.imageConfig.RPM),
 			},
 			Ignition: IgnitionConfig{
 				Platform: v(it.imageConfig.IgnitionPlatform),
@@ -850,5 +851,23 @@ func convertCloudInitConfigs(ciOptions []*osbuild.CloudInitStageOptions) CloudIn
 			}
 		}
 	}
+	return configs
+}
+
+func convertRPMmacros(macrosOptions *distro.RPMConfig) []RPMMacroFileConfig {
+	if macrosOptions == nil || len(macrosOptions.Macros) == 0 {
+		return nil
+	}
+
+	configs := make([]RPMMacroFileConfig, len(macrosOptions.Macros))
+	for idx, options := range macrosOptions.Macros {
+		configs[idx] = RPMMacroFileConfig{
+			Filename: options.Filename,
+			Macros: RPMMacrosConfig{
+				InstallLangs: slices.Clone(options.Macros.InstallLangs),
+			},
+		}
+	}
+
 	return configs
 }
