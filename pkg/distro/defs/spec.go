@@ -503,7 +503,7 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 				Enabled:    v(it.imageConfig.Sysconfig).Networking,
 				NoZeroConf: v(it.imageConfig.Sysconfig).NoZeroConf,
 			},
-			CloudInit: []CloudInit{},
+			CloudInit: convertCloudInitConfigs(it.imageConfig.CloudInit),
 			Sshd: SshdConfig{
 				PasswordAuthentication: pclone(v(it.imageConfig.SshdConfig).Config.PasswordAuthentication),
 			},
@@ -826,4 +826,29 @@ func convertNTPserverConfigs(tsOptions *osbuild.ChronyStageOptions) NTPServers {
 	}
 
 	return servers
+}
+
+func convertCloudInitConfigs(ciOptions []*osbuild.CloudInitStageOptions) CloudInitConfigs {
+	if len(ciOptions) == 0 {
+		return nil
+	}
+
+	configs := make([]CloudInit, len(ciOptions))
+	for idx, options := range ciOptions {
+		configs[idx] = CloudInit{
+			Filename: options.Filename,
+			Config: CloudInitConfig{
+				DatasourceList: slices.Clone(options.Config.DatasourceList),
+			},
+		}
+
+		if options.Config.SystemInfo != nil && options.Config.SystemInfo.DefaultUser != nil {
+			configs[idx].Config.SystemInfo = &CloudInitConfigSystemInfo{
+				DefaultUser: &CloudInitConfigDefaultUser{
+					Name: options.Config.SystemInfo.DefaultUser.Name,
+				},
+			}
+		}
+	}
+	return configs
 }
