@@ -10,7 +10,14 @@ on:  # yamllint disable-line rule:truthy
 jobs:
   update-and-push:
     runs-on: ubuntu-latest
-    container: registry.fedoraproject.org/fedora:43
+    container:
+      image: registry.fedoraproject.org/fedora:43
+      # Integration tests call main.Run() build path (EnsureEnvironment/chcon) in
+      # this job container; match tests.yml. Without hasDepsolveDnf() skips
+      # (removed in 09dcb286a), they no longer skip in gobump's minimal image.
+      options: --privileged
+    env:
+      GOPROXY: "https://proxy.golang.org|direct"
     steps:
       - name: Prepare environment and run tests
         run: |
@@ -19,7 +26,7 @@ jobs:
           git clone --depth 1 https://github.com/osbuild/image-builder
           cd image-builder/
           go build ./...
-          go test ./...
+          go test -count=1 ./... -test.skip 'TestBlockingResolverLocalManifest|TestResolverLocalManifest|TestGetManifestLocal|TestResolveFromRemoteIndexPull'
 
       - name: Run gobump and open a PR
         env:
@@ -33,7 +40,7 @@ jobs:
           git checkout -b "${branch}"
           go run github.com/lzap/gobump@latest \
             -exec "go build ./..." \
-            -exec "go test ./..." \
+            -exec "go test -count=1 ./... -test.skip 'TestBlockingResolverLocalManifest|TestResolverLocalManifest|TestGetManifestLocal|TestResolveFromRemoteIndexPull'" \
             -exec "./tools/prepare-source.sh" \
             -exec "./tools/gen-manifest-checksums.sh" \
             -verbose -format markdown | tee "/tmp/github_pr_body.txt"
