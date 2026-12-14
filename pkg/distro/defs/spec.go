@@ -1,6 +1,7 @@
 package defs
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 
@@ -486,7 +487,7 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 				Presets: convertSystemdPresets(it.imageConfig.Presets),
 			},
 			Init: InitConfig{
-				Dracut: nil,
+				Dracut: convertDracutConfigs(it.imageConfig.DracutConf),
 			},
 			Keyboard: KeyboardConfig{
 				Keymap:  v(it.imageConfig.Keyboard).Keymap,
@@ -497,7 +498,7 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 				NTPServers: nil,
 				LeapsecTz:  pclone(v(it.imageConfig.TimeSynchronization).LeapsecTz),
 			},
-			Modprobe: nil,
+			Modprobe: convertModprobeConfigs(it.imageConfig.Modprobe),
 			Network: NetworkConfig{
 				Enabled:    v(it.imageConfig.Sysconfig).Networking,
 				NoZeroConf: v(it.imageConfig.Sysconfig).NoZeroConf,
@@ -747,4 +748,63 @@ func convertSystemdPresets(presetsOptions []osbuild.Preset) SystemdPresets {
 	}
 
 	return presets
+}
+
+func convertDracutConfigs(dracutOptions []*osbuild.DracutConfStageOptions) Dracuts {
+	if len(dracutOptions) == 0 {
+		return nil
+	}
+
+	dracuts := make([]Dracut, len(dracutOptions))
+	for idx, options := range dracutOptions {
+		dracuts[idx] = Dracut{
+			Filename: options.Filename,
+			Config: DracutConfig{
+				AddDrivers: slices.Clone(options.Config.AddDrivers),
+				AddModules: slices.Clone(options.Config.AddModules),
+			},
+		}
+	}
+	return dracuts
+}
+
+func convertModprobeConfigs(modprobeOptions []*osbuild.ModprobeStageOptions) ModprobeConfigs {
+	if len(modprobeOptions) == 0 {
+		return nil
+	}
+
+	modprobes := make([]ModprobeConfig, len(modprobeOptions))
+	for idx, options := range modprobeOptions {
+		modprobes[idx] = ModprobeConfig{
+			Filename: options.Filename,
+			Commands: convertModprobeCommands(options.Commands),
+		}
+	}
+	return modprobes
+}
+
+func convertModprobeCommands(cmdlistOptions osbuild.ModprobeConfigCmdList) ModprobeCommands {
+	if len(cmdlistOptions) == 0 {
+		return nil
+	}
+
+	commands := make([]ModprobeCommand, len(cmdlistOptions))
+	for idx, options := range cmdlistOptions {
+		switch opt := options.(type) {
+		case osbuild.ModprobeConfigCmdBlacklist:
+			commands[idx] = ModprobeCommand{
+				Command:    opt.Command,
+				ModuleName: opt.Modulename,
+			}
+		case osbuild.ModprobeConfigCmdInstall:
+			commands[idx] = ModprobeCommand{
+				Command:    opt.Command,
+				ModuleName: opt.Modulename,
+				Cmdline:    opt.Cmdline,
+			}
+		default:
+			panic(fmt.Sprintf("unhandled modprobe command type: %T", opt))
+		}
+	}
+	return commands
 }
