@@ -618,6 +618,22 @@ func (p *OS) serialize() (osbuild.Pipeline, error) {
 	}
 	pipeline.AddStages(rpmStages...)
 
+	if p.OSTreeRef != "" {
+		// Keep in-tree RPM queries consistent with the database location used
+		// during installation. Unlike a full rpm-ostree compose, compose
+		// postprocess does not write this macro for us.
+		// We need to write this file as `bootupd`'s generate-metadata subcommand
+		// performs some file ownership checks. `bootupd` 0.4.0 changed how these
+		// are done and while it previously checked multiple paths for the RPM database
+		// it now shells out to `rpm` instead, so `rpm` needs to be cofnigured.
+		pipeline.AddStage(osbuild.NewRPMMacrosStage(&osbuild.RPMMacrosStageOptions{
+			Filename: "/usr/lib/rpm/macros.d/macros.rpm-ostree",
+			Macros: osbuild.RPMMacros{
+				DBPath: baseRPMOptions.DBPath,
+			},
+		}))
+	}
+
 	for idx := range p.OSCustomizations.RPMMacros {
 		pipeline.AddStage(osbuild.NewRPMMacrosStage(&p.OSCustomizations.RPMMacros[idx]))
 	}
