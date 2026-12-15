@@ -176,6 +176,49 @@ func TestBootupdStage(t *testing.T) {
 	require.NotNil(t, st)
 }
 
+func TestOSTreeRPMDatabaseMacro(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		ostreeRef string
+		bootupd   bool
+	}{
+		{name: "non-ostree"},
+		{name: "ostree", ostreeRef: "some/ref"},
+		{name: "ostree-bootupd", ostreeRef: "some/ref", bootupd: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			os := manifest.NewTestOS()
+			os.OSTreeRef = tc.ostreeRef
+			os.Bootupd = tc.bootupd
+			pipeline, err := os.Serialize()
+			require.NoError(t, err)
+
+			macro := findStage("org.osbuild.rpm.macros", pipeline.Stages)
+			if tc.ostreeRef == "" {
+				assert.Nil(t, macro)
+				return
+			}
+			require.NotNil(t, macro)
+			assert.Equal(t, &osbuild.RPMMacrosStageOptions{
+				Filename: "/usr/lib/rpm/macros.d/macros.rpm-ostree",
+				Macros:   osbuild.RPMMacros{DBPath: "/usr/share/rpm"},
+			}, macro.Options)
+
+			// The macro must survive OSTree preparation and be available when
+			// bootupd queries package ownership inside the tree.
+			macroSeen := false
+			for _, stage := range pipeline.Stages {
+				if stage == macro {
+					macroSeen = true
+				}
+				if stage.Type == "org.osbuild.ostree.preptree" || stage.Type == "org.osbuild.bootupd.gen-metadata" {
+					assert.True(t, macroSeen, "RPM database macro must precede %s", stage.Type)
+				}
+			}
+		})
+	}
+}
+
 func TestInsightsClientConfigStage(t *testing.T) {
 	os := manifest.NewTestOS()
 	os.OSCustomizations.InsightsClientConfig = &osbuild.InsightsClientConfigStageOptions{
