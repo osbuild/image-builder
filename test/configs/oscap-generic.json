@@ -148,7 +148,7 @@
         "profile_id": "xccdf_org.ssgproject.content_profile_pci-dss",
         "tailoring": {
           "selected": [
-            "bind_crypto_policy"
+            "configure_bind_crypto_policy"
           ],
           "unselected": [
             "rpm_verify_hashes",
