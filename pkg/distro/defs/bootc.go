@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/osbuild/blueprint/pkg/blueprint"
 	"github.com/osbuild/image-builder/pkg/arch"
 	"github.com/osbuild/image-builder/pkg/bib/osinfo"
 	"github.com/osbuild/image-builder/pkg/bootc"
@@ -208,6 +209,14 @@ func NewBootcWithLoader(loader *Loader, name string, cinfo *bootc.Info) (*BootcD
 	d.arches = map[string]distro.Arch{ba.Name(): ba}
 
 	return d, nil
+}
+
+// EmbeddedBlueprint returns the blueprint selected from the source container, if any.
+func (d *BootcDistro) EmbeddedBlueprint() *blueprint.Blueprint {
+	if d.sourceInfo == nil {
+		return nil
+	}
+	return d.sourceInfo.Blueprint
 }
 
 func (d *BootcDistro) Name() string {
