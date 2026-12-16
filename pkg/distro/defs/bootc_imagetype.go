@@ -1151,8 +1151,8 @@ func (t *bootcImageType) genPartitionTable(customizations *blueprint.Customizati
 	}
 
 	// Embedded disk customization applies if there was no local customization
-	if fsCust == nil && diskCust == nil && bd.sourceInfo != nil && bd.sourceInfo.ImageCustomization != nil {
-		imageCustomizations := bd.sourceInfo.ImageCustomization
+	if fsCust == nil && diskCust == nil && bd.sourceInfo != nil && bd.sourceInfo.Blueprint != nil {
+		imageCustomizations := bd.sourceInfo.Blueprint.Customizations
 
 		fsCust = imageCustomizations.GetFilesystems()
 		diskCust, err = imageCustomizations.GetPartitioning()
