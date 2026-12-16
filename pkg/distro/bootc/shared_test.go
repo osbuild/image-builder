@@ -66,3 +66,27 @@ func TestGetDistroAndRunner(t *testing.T) {
 		})
 	}
 }
+
+func TestGetDistroAndRunnerIDLike(t *testing.T) {
+	for _, release := range []osinfo.OSRelease{
+		{ID: "fail-whale", IDLike: []string{"fedora"}, VersionID: "45"},
+		{ID: "bluefin", IDLike: []string{"unknown", "fedora", "centos"}, VersionID: "45"},
+		{ID: "fedora", IDLike: []string{"centos"}, VersionID: "45"},
+	} {
+		t.Run(release.ID, func(t *testing.T) {
+			d, r, err := bootc.GetDistroAndRunner(release)
+			require.NoError(t, err)
+			assert.Equal(t, manifest.DISTRO_FEDORA, d)
+			assert.Equal(t, &runner.Fedora{Version: 45}, r)
+		})
+	}
+}
+
+func TestGetDistroAndRunnerIncompatibleIDLike(t *testing.T) {
+	d, r, err := bootc.GetDistroAndRunner(osinfo.OSRelease{
+		ID: "custom", IDLike: []string{"fedora"}, VersionID: "1.2",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, manifest.DISTRO_NULL, d)
+	assert.Equal(t, &runner.Linux{}, r)
+}
