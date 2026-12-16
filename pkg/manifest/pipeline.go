@@ -28,55 +28,65 @@ type Pipeline interface {
 	// Manifest returns a reference to the Manifest which this Pipeline belongs to.
 	Manifest() *Manifest
 
-	setManifest(*Manifest)
+	SetManifest(*Manifest)
 
-	getCheckpoint() bool
+	GetCheckpoint() bool
 
-	getExport() bool
+	GetExport() bool
 
-	// getBuildPackages returns the list of packages required for the pipeline
+	// GetBuildPackages returns the list of packages required for the pipeline
 	// at build time.
-	getBuildPackages(Distro) ([]string, error)
-	// getPackageSetChain returns the list of package names to be required by
+	GetBuildPackages(Distro) ([]string, error)
+
+	// GetPackageSetChain returns the list of package names to be required by
 	// the pipeline. Each set should be depsolved sequentially to resolve
 	// dependencies and full package specs. See the depsolvednf package for more
 	// details.
-	getPackageSetChain(Distro) ([]rpmmd.PackageSet, error)
-	// getContainerSources returns the list of containers sources to be resolved and
+	GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error)
+
+	// GetContainerSources returns the list of containers sources to be resolved and
 	// embedded by the pipeline. Each source should be resolved to its full
 	// Spec. See the container package for more details.
-	getContainerSources() []container.SourceSpec
-	// getOSTreeCommitSources returns the list of ostree commit sources to be
+	GetContainerSources() []container.SourceSpec
+
+	// GetOSTreeCommitSources returns the list of ostree commit sources to be
 	// resolved and added to the pipeline. Each source should be resolved to
 	// its full Spec. See the ostree package for more details.
-	getOSTreeCommitSources() []ostree.SourceSpec
-	// getFlatpakSources returns the list of flatpak sources to be resolved and
+	GetOSTreeCommitSources() []ostree.SourceSpec
+
+	// GetFlatpakSources returns the list of flatpak sources to be resolved and
 	// embedded by the pipeline. Each source should be resolved to its full
 	// Spec. See the flatpak package for more details.
-	getFlatpakSources() []flatpak.SourceSpec
+	GetFlatpakSources() []flatpak.SourceSpec
 
-	serializeStart(Inputs) error
-	serializeEnd()
-	serialize() (osbuild.Pipeline, error)
+	SerializeStart(Inputs) error
 
-	// getPackageSpecs returns the list of specifications for packages that
+	SerializeEnd()
+
+	Serialize() (osbuild.Pipeline, error)
+
+	// GetPackageSpecs returns the list of specifications for packages that
 	// will be installed to the pipeline tree.
-	getPackageSpecs() rpmmd.PackageList
-	// getContainerSpecs returns the list of specifications for the containers
+	GetPackageSpecs() rpmmd.PackageList
+
+	// GetContainerSpecs returns the list of specifications for the containers
 	// that will be installed to the pipeline tree.
-	getContainerSpecs() []container.Spec
-	// getOSTreeCommits returns the list of specifications for the commits
+	GetContainerSpecs() []container.Spec
+
+	// GetOSTreeCommits returns the list of specifications for the commits
 	// required by the pipeline.
-	getOSTreeCommits() []ostree.CommitSpec
-	// getInline returns the list of inlined data content that will be used to
+	GetOSTreeCommits() []ostree.CommitSpec
+
+	// GetInline returns the list of inlined data content that will be used to
 	// embed files in the pipeline tree.
-	getInline() []string
-	// getFlatpakSpecs returns the list of specifications for the flatpaks
+	GetInline() []string
+
+	// GetFlatpakSpecs returns the list of specifications for the flatpaks
 	// that will be installed to the pipeline tree.
-	getFlatpakSpecs() []flatpak.Spec
+	GetFlatpakSpecs() []flatpak.Spec
 
 	// files generated from url references
-	fileRefs() ([]string, error)
+	FileRefs() ([]string, error)
 }
 
 // ExportingPipeline is a pipeline that can export an artifact
@@ -108,11 +118,11 @@ func (p *Base) Checkpoint() {
 	p.checkpoint = true
 }
 
-func (p Base) getCheckpoint() bool {
+func (p Base) GetCheckpoint() bool {
 	return p.checkpoint
 }
 
-func (p Base) getExport() bool {
+func (p Base) GetExport() bool {
 	return p.export
 }
 
@@ -124,50 +134,50 @@ func (p Base) Manifest() *Manifest {
 	return p.manifest
 }
 
-func (p *Base) setManifest(m *Manifest) {
+func (p *Base) SetManifest(m *Manifest) {
 	p.manifest = m
 }
 
-func (p Base) getBuildPackages(Distro) ([]string, error) {
+func (p Base) GetBuildPackages(Distro) ([]string, error) {
 	return nil, nil
 }
 
-func (p Base) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p Base) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	return nil, nil
 }
 
-func (p Base) getContainerSources() []container.SourceSpec {
+func (p Base) GetContainerSources() []container.SourceSpec {
 	return nil
 }
 
-func (p Base) getOSTreeCommitSources() []ostree.SourceSpec {
+func (p Base) GetOSTreeCommitSources() []ostree.SourceSpec {
 	return nil
 }
 
-func (p Base) getFlatpakSources() []flatpak.SourceSpec {
+func (p Base) GetFlatpakSources() []flatpak.SourceSpec {
 	return nil
 }
 
-func (p Base) getPackageSpecs() rpmmd.PackageList {
+func (p Base) GetPackageSpecs() rpmmd.PackageList {
 	return nil
 }
 
-func (p Base) getOSTreeCommits() []ostree.CommitSpec {
+func (p Base) GetOSTreeCommits() []ostree.CommitSpec {
 	return nil
 }
 
-func (p Base) getContainerSpecs() []container.Spec {
+func (p Base) GetContainerSpecs() []container.Spec {
 	return nil
 }
 
-func (p Base) getFlatpakSpecs() []flatpak.Spec {
+func (p Base) GetFlatpakSpecs() []flatpak.Spec {
 	return nil
 }
-func (p Base) getInline() []string {
+func (p Base) GetInline() []string {
 	return []string{}
 }
 
-func (p Base) fileRefs() ([]string, error) {
+func (p Base) FileRefs() ([]string, error) {
 	return nil, nil
 }
 
@@ -187,16 +197,16 @@ func NewBase(name string, build Build) Base {
 	return p
 }
 
-// serializeStart must be called exactly once before each call
+// SerializeStart must be called exactly once before each call
 // to serialize().
-func (p Base) serializeStart(inputs Inputs) error {
+func (p Base) SerializeStart(inputs Inputs) error {
 	// XXX: we could do the "double call" check and other common mistakes here
 	return nil
 }
 
-// serializeEnd must be called exactly once after each call to
+// SerializeEnd must be called exactly once after each call to
 // serialize().
-func (p Base) serializeEnd() {
+func (p Base) SerializeEnd() {
 }
 
 // Serialize turns a given pipeline into an osbuild.Pipeline object. This object is

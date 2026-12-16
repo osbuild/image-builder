@@ -60,14 +60,14 @@ func NewISO(buildPipeline Build, treePipeline Pipeline, isoCustomizations ISOCus
 	return p
 }
 
-func (p *ISO) getBuildPackages(Distro) ([]string, error) {
+func (p *ISO) GetBuildPackages(Distro) ([]string, error) {
 	return []string{
 		"isomd5sum",
 		"xorriso",
 	}, nil
 }
 
-func (p *ISO) serialize() (osbuild.Pipeline, error) {
+func (p *ISO) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err

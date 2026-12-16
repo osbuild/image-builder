@@ -159,12 +159,12 @@ func TestNewBuildFromContainerSpecs(t *testing.T) {
 	build := buildIf.(*BuildrootFromContainer)
 
 	// containerSpecs is "nil" until serializeStart populates it
-	require.Nil(t, build.getContainerSpecs())
-	err := build.serializeStart(Inputs{Containers: fakeContainerSpecs})
+	require.Nil(t, build.GetContainerSpecs())
+	err := build.SerializeStart(Inputs{Containers: fakeContainerSpecs})
 	assert.NoError(t, err)
-	assert.Equal(t, build.getContainerSpecs(), fakeContainerSpecs)
+	assert.Equal(t, build.GetContainerSpecs(), fakeContainerSpecs)
 
-	osbuildPipeline, err := build.serialize()
+	osbuildPipeline, err := build.Serialize()
 	require.NoError(t, err)
 	require.Len(t, osbuildPipeline.Stages, 2)
 	assert.Equal(t, osbuildPipeline.Stages[0].Type, "org.osbuild.container-deploy")
@@ -176,8 +176,8 @@ func TestNewBuildFromContainerSpecs(t *testing.T) {
 	assert.Equal(t, osbuildPipeline.Stages[1].Options.(*osbuild.SELinuxStageOptions).Labels["/usr/bin/ostree"], "system_u:object_r:install_exec_t:s0")
 
 	// serializeEnd "cleans up"
-	build.serializeEnd()
-	require.Nil(t, build.getContainerSpecs())
+	build.SerializeEnd()
+	require.Nil(t, build.GetContainerSpecs())
 }
 
 func TestBuildFromContainerSpecsGetSelinuxLabelsNotBuildable(t *testing.T) {
@@ -225,7 +225,7 @@ func TestNewBuildOptionDisableSELinux(t *testing.T) {
 			},
 			Repos: []rpmmd.RepoConfig{repo},
 		}
-		osbuildPipeline, err := build.serialize()
+		osbuildPipeline, err := build.Serialize()
 		require.NoError(t, err)
 		if disableSELinux {
 			require.Len(t, osbuildPipeline.Stages, 1)
@@ -269,12 +269,12 @@ func TestNewBuildOptionSELinuxPolicyBuildrootFromPackages(t *testing.T) {
 			},
 			Repos: []rpmmd.RepoConfig{repo},
 		}
-		osbuildPipeline, err := build.serialize()
+		osbuildPipeline, err := build.Serialize()
 		require.NoError(t, err)
 		require.Len(t, osbuildPipeline.Stages, 2)
 		assert.Equal(t, "org.osbuild.selinux", osbuildPipeline.Stages[1].Type)
 		assert.Equal(t, tc.expectedFileContext, osbuildPipeline.Stages[1].Options.(*osbuild.SELinuxStageOptions).FileContexts)
-		buildPackageSetChain, err := build.getPackageSetChain(DISTRO_NULL)
+		buildPackageSetChain, err := build.GetPackageSetChain(DISTRO_NULL)
 		assert.NoError(t, err)
 		assert.Contains(t, buildPackageSetChain[0].Include, tc.expectedBuildPkg)
 	}
@@ -298,7 +298,7 @@ func TestNewBuildOptionSELinuxPolicyBuildFromCnt(t *testing.T) {
 		require.NotNil(t, buildIf)
 		build := buildIf.(*BuildrootFromContainer)
 		build.containerSpecs = fakeContainerSpecs
-		osbuildPipeline, err := build.serialize()
+		osbuildPipeline, err := build.Serialize()
 		require.NoError(t, err)
 		require.Len(t, osbuildPipeline.Stages, 2)
 		assert.Equal(t, "org.osbuild.selinux", osbuildPipeline.Stages[1].Type)
@@ -318,7 +318,7 @@ func TestNewBuildFromContainerOptionDisableSELinux(t *testing.T) {
 		build := buildIf.(*BuildrootFromContainer)
 
 		build.containerSpecs = fakeContainerSpecs
-		osbuildPipeline, err := build.serialize()
+		osbuildPipeline, err := build.Serialize()
 		require.NoError(t, err)
 		if disableSELinux {
 			require.Len(t, osbuildPipeline.Stages, 1)

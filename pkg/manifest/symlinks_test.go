@@ -15,7 +15,7 @@ import (
 func TestOSSymlinks(t *testing.T) {
 	p := manifest.NewTestOS()
 	p.OSCustomizations.Symlinks = []*fsnode.Symlink{{Path: "/etc/link", Target: "../usr/share/example"}}
-	pipeline, err := p.Serialize()
+	pipeline, err := p.SerializeWithMockedTransactions()
 	require.NoError(t, err)
 	stage := findStage("org.osbuild.ln", pipeline.Stages)
 	require.NotNil(t, stage)

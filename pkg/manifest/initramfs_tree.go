@@ -50,7 +50,7 @@ func (p *InitramfsTree) Platform() platform.Platform {
 	return p.platform
 }
 
-func (p *InitramfsTree) getBuildPackages(Distro) ([]string, error) {
+func (p *InitramfsTree) GetBuildPackages(Distro) ([]string, error) {
 	packages := []string{"rpm"}
 	if p.Customizations.KernelModules != nil || p.Customizations.Firmware != nil {
 		packages = append(packages, "coreutils")
@@ -61,7 +61,7 @@ func (p *InitramfsTree) getBuildPackages(Distro) ([]string, error) {
 	return packages, nil
 }
 
-func (p *InitramfsTree) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p *InitramfsTree) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	pkgSet := p.Customizations.PackageSet
 	if len(pkgSet.Include) == 0 {
 		return nil, nil
@@ -70,7 +70,7 @@ func (p *InitramfsTree) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	return []rpmmd.PackageSet{pkgSet}, nil
 }
 
-func (p *InitramfsTree) serializeStart(inputs Inputs) error {
+func (p *InitramfsTree) SerializeStart(inputs Inputs) error {
 	if p.depsolveResult != nil {
 		return fmt.Errorf("InitramfsTree: double call to serializeStart()")
 	}
@@ -78,11 +78,11 @@ func (p *InitramfsTree) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *InitramfsTree) serializeEnd() {
+func (p *InitramfsTree) SerializeEnd() {
 	p.depsolveResult = nil
 }
 
-func (p *InitramfsTree) serialize() (osbuild.Pipeline, error) {
+func (p *InitramfsTree) Serialize() (osbuild.Pipeline, error) {
 	if p.depsolveResult == nil {
 		return osbuild.Pipeline{}, fmt.Errorf("InitramfsTree: serialization not started")
 	}
@@ -178,7 +178,7 @@ func (p *InitramfsTree) sourceTree(from, customization string) (TreePipeline, er
 	return nil, fmt.Errorf("%s source %q must precede pipeline %q", customization, from, p.Name())
 }
 
-func (p *InitramfsTree) getInline() []string {
+func (p *InitramfsTree) GetInline() []string {
 	var data []string
 	for _, file := range p.Customizations.Files {
 		if file.URI() == "" {
@@ -188,7 +188,7 @@ func (p *InitramfsTree) getInline() []string {
 	return data
 }
 
-func (p *InitramfsTree) fileRefs() ([]string, error) {
+func (p *InitramfsTree) FileRefs() ([]string, error) {
 	var refs []string
 	for _, file := range p.Customizations.Files {
 		if uri := file.URI(); uri != "" {

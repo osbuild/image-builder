@@ -186,14 +186,14 @@ func (p *AnacondaInstaller) anacondaBootPackageSet() ([]string, error) {
 	return packages, nil
 }
 
-func (p *AnacondaInstaller) getContainerSources() []container.SourceSpec {
+func (p *AnacondaInstaller) GetContainerSources() []container.SourceSpec {
 	if p.BootcLivefsContainer == nil {
 		return nil
 	}
 	return []container.SourceSpec{*p.BootcLivefsContainer}
 }
 
-func (p *AnacondaInstaller) getOSTreeCommitSources() []ostree.SourceSpec {
+func (p *AnacondaInstaller) GetOSTreeCommitSources() []ostree.SourceSpec {
 	if p.OSTreeCommitSource == nil {
 		return nil
 	}
@@ -201,14 +201,14 @@ func (p *AnacondaInstaller) getOSTreeCommitSources() []ostree.SourceSpec {
 	return []ostree.SourceSpec{*p.OSTreeCommitSource}
 }
 
-func (p *AnacondaInstaller) getOSTreeCommits() []ostree.CommitSpec {
+func (p *AnacondaInstaller) GetOSTreeCommits() []ostree.CommitSpec {
 	if p.ostreeCommitSpec == nil {
 		return nil
 	}
 	return []ostree.CommitSpec{*p.ostreeCommitSpec}
 }
 
-func (p *AnacondaInstaller) getBuildPackages(Distro) ([]string, error) {
+func (p *AnacondaInstaller) GetBuildPackages(Distro) ([]string, error) {
 	// when using a bootc container for the livefs there is no
 	// need to get packages
 	if p.BootcLivefsContainer != nil {
@@ -261,9 +261,9 @@ func (p *AnacondaInstaller) SetKernelVer(kVer string) {
 	p.kernelVer = kVer
 }
 
-// getPackageSetChain returns the packages to install
+// GetPackageSetChain returns the packages to install
 // It will also include weak deps for the Live installer type
-func (p *AnacondaInstaller) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p *AnacondaInstaller) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	// when using a bootc container for the livefs there is no
 	// need to get packages
 	if p.BootcLivefsContainer != nil {
@@ -306,14 +306,14 @@ func (p *AnacondaInstaller) getPackageSetChain(Distro) ([]rpmmd.PackageSet, erro
 	return chain, nil
 }
 
-func (p *AnacondaInstaller) getPackageSpecs() rpmmd.PackageList {
+func (p *AnacondaInstaller) GetPackageSpecs() rpmmd.PackageList {
 	if p.depsolveResult == nil {
 		return nil
 	}
 	return p.depsolveResult.Transactions.AllPackages()
 }
 
-func (p *AnacondaInstaller) serializeStart(inputs Inputs) error {
+func (p *AnacondaInstaller) SerializeStart(inputs Inputs) error {
 	if p.depsolveResult != nil && len(p.bootcLivefsContainerSpecs) > 0 {
 		return errors.New("AnacondaInstaller: double call to serializeStart()")
 	}
@@ -353,7 +353,7 @@ func (p *AnacondaInstaller) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *AnacondaInstaller) serializeEnd() {
+func (p *AnacondaInstaller) SerializeEnd() {
 	if p.depsolveResult == nil && len(p.bootcLivefsContainerSpecs) == 0 {
 		panic("serializeEnd() call when serialization not in progress")
 	}
@@ -370,7 +370,7 @@ func installerRootUser() osbuild.UsersStageOptionsUser {
 	}
 }
 
-func (p *AnacondaInstaller) serialize() (osbuild.Pipeline, error) {
+func (p *AnacondaInstaller) Serialize() (osbuild.Pipeline, error) {
 	if p.depsolveResult == nil && len(p.bootcLivefsContainerSpecs) == 0 {
 		return osbuild.Pipeline{}, fmt.Errorf("AnacondaInstaller: serialization not started")
 	}
@@ -823,7 +823,7 @@ func (p *AnacondaInstaller) Platform() platform.Platform {
 	return p.platform
 }
 
-func (p *AnacondaInstaller) getInline() []string {
+func (p *AnacondaInstaller) GetInline() []string {
 	inlineData := []string{}
 
 	// inline data for custom files
@@ -834,10 +834,10 @@ func (p *AnacondaInstaller) getInline() []string {
 	return inlineData
 }
 
-func (p *AnacondaInstaller) getFlatpakSpecs() []flatpak.Spec {
+func (p *AnacondaInstaller) GetFlatpakSpecs() []flatpak.Spec {
 	return p.flatpakSpecs
 }
 
-func (p *AnacondaInstaller) getFlatpakSources() []flatpak.SourceSpec {
+func (p *AnacondaInstaller) GetFlatpakSources() []flatpak.SourceSpec {
 	return p.InstallerCustomizations.Flatpaks
 }

@@ -40,7 +40,7 @@ func (p *BootcRootFS) Platform() platform.Platform {
 }
 
 // Create a directory tree containing the kernel, initrd, and compressed rootfs
-func (p *BootcRootFS) serialize() (osbuild.Pipeline, error) {
+func (p *BootcRootFS) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return pipeline, err

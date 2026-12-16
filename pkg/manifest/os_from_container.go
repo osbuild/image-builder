@@ -42,7 +42,7 @@ func (p *OSFromContainer) Platform() platform.Platform {
 	return p.platform
 }
 
-func (p *OSFromContainer) getContainerSources() []container.SourceSpec {
+func (p *OSFromContainer) GetContainerSources() []container.SourceSpec {
 	sources := []container.SourceSpec{*p.SourceContainer}
 	if p.PayloadContainer != nil {
 		sources = append(sources, *p.PayloadContainer)
@@ -50,7 +50,7 @@ func (p *OSFromContainer) getContainerSources() []container.SourceSpec {
 	return sources
 }
 
-func (p *OSFromContainer) getContainerSpecs() []container.Spec {
+func (p *OSFromContainer) GetContainerSpecs() []container.Spec {
 	specs := []container.Spec{*p.sourceContainerSpec}
 	if p.payloadContainerSpec != nil {
 		specs = append(specs, *p.payloadContainerSpec)
@@ -58,7 +58,7 @@ func (p *OSFromContainer) getContainerSpecs() []container.Spec {
 	return specs
 }
 
-func (p *OSFromContainer) serializeStart(inputs Inputs) error {
+func (p *OSFromContainer) SerializeStart(inputs Inputs) error {
 	if p.sourceContainerSpec != nil {
 		return errors.New("OSFromContainer: double call to serializeStart()")
 	}
@@ -81,12 +81,12 @@ func (p *OSFromContainer) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *OSFromContainer) serializeEnd() {
+func (p *OSFromContainer) SerializeEnd() {
 	p.sourceContainerSpec = nil
 	p.payloadContainerSpec = nil
 }
 
-func (p *OSFromContainer) serialize() (osbuild.Pipeline, error) {
+func (p *OSFromContainer) Serialize() (osbuild.Pipeline, error) {
 	if p.sourceContainerSpec == nil {
 		return osbuild.Pipeline{}, fmt.Errorf("OSFromContainer: serialization not started")
 	}

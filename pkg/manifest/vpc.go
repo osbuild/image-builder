@@ -41,7 +41,7 @@ func NewVPC(buildPipeline Build, imgPipeline FilePipeline) *VPC {
 	return p
 }
 
-func (p *VPC) serialize() (osbuild.Pipeline, error) {
+func (p *VPC) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -57,7 +57,7 @@ func (p *VPC) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *VPC) getBuildPackages(Distro) ([]string, error) {
+func (p *VPC) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"qemu-img"}, nil
 }
 

@@ -50,7 +50,7 @@ func NewISOOSTree(buildPipeline Build, treePipeline TreePipeline, bootloaders []
 	return p
 }
 
-func (p *ISOOSTree) serialize() (osbuild.Pipeline, error) {
+func (p *ISOOSTree) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -151,7 +151,7 @@ func (p *ISOOSTree) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *ISOOSTree) getInline() []string {
+func (p *ISOOSTree) GetInline() []string {
 	inlineData := []string{}
 
 	// inline data for custom files

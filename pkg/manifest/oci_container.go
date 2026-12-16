@@ -38,7 +38,7 @@ func NewOCIContainer(buildPipeline Build, treePipeline TreePipeline) *OCIContain
 	return p
 }
 
-func (p *OCIContainer) serialize() (osbuild.Pipeline, error) {
+func (p *OCIContainer) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -57,7 +57,7 @@ func (p *OCIContainer) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *OCIContainer) getBuildPackages(Distro) ([]string, error) {
+func (p *OCIContainer) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"tar"}, nil
 }
 

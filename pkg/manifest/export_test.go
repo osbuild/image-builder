@@ -15,14 +15,6 @@ var (
 	DISTRO_COUNT = _distro_count
 )
 
-func (p *OS) GetBuildPackages(d Distro) ([]string, error) {
-	return p.getBuildPackages(d)
-}
-
-func (p *OS) GetPackageSetChain(d Distro) ([]rpmmd.PackageSet, error) {
-	return p.getPackageSetChain(d)
-}
-
 func (p *OS) AddStagesForAllFilesAndInlineData(pipeline *osbuild.Pipeline, files []*fsnode.File) {
 	p.addStagesForAllFilesAndInlineData(pipeline, files)
 }
@@ -58,32 +50,24 @@ func (p *Vagrant) GetMacAddress() string {
 }
 
 func Serialize(p Pipeline) (osbuild.Pipeline, error) {
-	return p.serialize()
+	return p.Serialize()
 }
 
 func SerializeWith(p Pipeline, inputs Inputs) (osbuild.Pipeline, error) {
-	err := p.serializeStart(inputs)
+	err := p.SerializeStart(inputs)
 	if err != nil {
 		return osbuild.Pipeline{}, err
 	}
-	return p.serialize()
-}
-
-func (p *SysextTree) GetPackageSetChain(d Distro) ([]rpmmd.PackageSet, error) {
-	return p.getPackageSetChain(d)
-}
-
-func (p *AnacondaInstaller) GetPackageSetChain(d Distro) ([]rpmmd.PackageSet, error) {
-	return p.getPackageSetChain(d)
+	return p.Serialize()
 }
 
 var MakeKickstartSudoersPost = makeKickstartSudoersPost
 
 func GetInline(p Pipeline) []string {
-	return p.getInline()
+	return p.GetInline()
 }
 
-func (p *OS) Serialize() (osbuild.Pipeline, error) {
+func (p *OS) SerializeWithMockedTransactions() (osbuild.Pipeline, error) {
 	repo := rpmmd.RepoConfig{Id: "dummy-repo-id"}
 	transaction := depsolvednf.TransactionList{
 		{
@@ -103,7 +87,7 @@ func (p *OS) Serialize() (osbuild.Pipeline, error) {
 			},
 		},
 	}
-	err := p.serializeStart(Inputs{
+	err := p.SerializeStart(Inputs{
 		Depsolved: depsolvednf.DepsolveResult{
 			Transactions: transaction,
 			Repos:        []rpmmd.RepoConfig{repo},
@@ -112,5 +96,5 @@ func (p *OS) Serialize() (osbuild.Pipeline, error) {
 	if err != nil {
 		return osbuild.Pipeline{}, err
 	}
-	return p.serialize()
+	return p.Serialize()
 }

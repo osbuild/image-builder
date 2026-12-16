@@ -146,7 +146,7 @@ func (m *Manifest) addPipeline(p Pipeline) {
 		panic(fmt.Errorf("pipeline %v already added to a different manifest", p.Name()))
 	}
 	m.pipelines = append(m.pipelines, p)
-	p.setManifest(m)
+	p.SetManifest(m)
 	// check that the pipeline's build pipeline is included in the same manifest
 	if build := p.BuildPipeline(); build != nil && build.Manifest() != m {
 		panic("cannot add pipeline to a different manifest than its build pipeline")
@@ -159,7 +159,7 @@ func (m Manifest) GetPackageSetChains() (map[string][]rpmmd.PackageSet, error) {
 	chains := make(map[string][]rpmmd.PackageSet)
 
 	for _, pipeline := range m.pipelines {
-		chain, err := pipeline.getPackageSetChain(m.Distro)
+		chain, err := pipeline.GetPackageSetChain(m.Distro)
 		if err != nil {
 			return nil, fmt.Errorf("cannot get package set chain for %q: %w", pipeline.Name(), err)
 		}
@@ -177,7 +177,7 @@ func (m Manifest) GetContainerSourceSpecs() map[string][]container.SourceSpec {
 	// return all the specs as a single slice.
 	containerSpecs := make(map[string][]container.SourceSpec)
 	for _, pipeline := range m.pipelines {
-		if containers := pipeline.getContainerSources(); len(containers) > 0 {
+		if containers := pipeline.GetContainerSources(); len(containers) > 0 {
 			containerSpecs[pipeline.Name()] = containers
 		}
 	}
@@ -190,7 +190,7 @@ func (m Manifest) GetOSTreeSourceSpecs() map[string][]ostree.SourceSpec {
 	// return all the specs as a single slice if there are multiple.
 	ostreeSpecs := make(map[string][]ostree.SourceSpec)
 	for _, pipeline := range m.pipelines {
-		if commits := pipeline.getOSTreeCommitSources(); len(commits) > 0 {
+		if commits := pipeline.GetOSTreeCommitSources(); len(commits) > 0 {
 			ostreeSpecs[pipeline.Name()] = commits
 		}
 	}
@@ -200,7 +200,7 @@ func (m Manifest) GetOSTreeSourceSpecs() map[string][]ostree.SourceSpec {
 func (m Manifest) GetFlatpakSourceSpecs() map[string][]flatpak.SourceSpec {
 	flatpakSpecs := make(map[string][]flatpak.SourceSpec)
 	for _, pipeline := range m.pipelines {
-		if flatpaks := pipeline.getFlatpakSources(); len(flatpaks) > 0 {
+		if flatpaks := pipeline.GetFlatpakSources(); len(flatpaks) > 0 {
 			flatpakSpecs[pipeline.Name()] = flatpaks
 		}
 	}
@@ -217,7 +217,7 @@ func (m Manifest) Serialize(depsolvedSets map[string]depsolvednf.DepsolveResult,
 	}
 
 	for _, pipeline := range m.pipelines {
-		err := pipeline.serializeStart(Inputs{
+		err := pipeline.SerializeStart(Inputs{
 			Depsolved:  depsolvedSets[pipeline.Name()],
 			Containers: containerSpecs[pipeline.Name()],
 			Commits:    ostreeCommits[pipeline.Name()],
@@ -231,25 +231,25 @@ func (m Manifest) Serialize(depsolvedSets map[string]depsolvednf.DepsolveResult,
 	var osbuildPipelines []osbuild.Pipeline
 	var mergedInputs osbuild.SourceInputs
 	for _, pipeline := range m.pipelines {
-		osbuildPipeline, err := pipeline.serialize()
+		osbuildPipeline, err := pipeline.Serialize()
 		if err != nil {
 			return nil, fmt.Errorf("cannot serialize pipeline %q: %w", pipeline.Name(), err)
 		}
 		osbuildPipelines = append(osbuildPipelines, osbuildPipeline)
-		mergedInputs.Commits = append(mergedInputs.Commits, pipeline.getOSTreeCommits()...)
+		mergedInputs.Commits = append(mergedInputs.Commits, pipeline.GetOSTreeCommits()...)
 		mergedInputs.Depsolved.Transactions = append(mergedInputs.Depsolved.Transactions, depsolvedSets[pipeline.Name()].Transactions...)
 		mergedInputs.Depsolved.Repos = append(mergedInputs.Depsolved.Repos, depsolvedSets[pipeline.Name()].Repos...)
-		mergedInputs.Containers = append(mergedInputs.Containers, pipeline.getContainerSpecs()...)
-		mergedInputs.Flatpaks = append(mergedInputs.Flatpaks, pipeline.getFlatpakSpecs()...)
-		mergedInputs.InlineData = append(mergedInputs.InlineData, pipeline.getInline()...)
-		fileRefs, err := pipeline.fileRefs()
+		mergedInputs.Containers = append(mergedInputs.Containers, pipeline.GetContainerSpecs()...)
+		mergedInputs.Flatpaks = append(mergedInputs.Flatpaks, pipeline.GetFlatpakSpecs()...)
+		mergedInputs.InlineData = append(mergedInputs.InlineData, pipeline.GetInline()...)
+		fileRefs, err := pipeline.FileRefs()
 		if err != nil {
 			return nil, fmt.Errorf("cannot get files ref from %q: %w", pipeline.Name(), err)
 		}
 		mergedInputs.FileRefs = append(mergedInputs.FileRefs, fileRefs...)
 	}
 	for _, pipeline := range m.pipelines {
-		pipeline.serializeEnd()
+		pipeline.SerializeEnd()
 	}
 
 	sources, err := osbuild.GenSources(mergedInputs, opts.RpmDownloader)
@@ -269,7 +269,7 @@ func (m Manifest) Serialize(depsolvedSets map[string]depsolvednf.DepsolveResult,
 func (m Manifest) GetCheckpoints() []string {
 	checkpoints := []string{}
 	for _, p := range m.pipelines {
-		if p.getCheckpoint() {
+		if p.GetCheckpoint() {
 			checkpoints = append(checkpoints, p.Name())
 		}
 	}
@@ -279,7 +279,7 @@ func (m Manifest) GetCheckpoints() []string {
 func (m Manifest) GetExports() []string {
 	exports := []string{}
 	for _, p := range m.pipelines {
-		if p.getExport() {
+		if p.GetExport() {
 			exports = append(exports, p.Name())
 		}
 	}

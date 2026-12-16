@@ -277,7 +277,7 @@ func NewOS(buildPipeline Build, platform platform.Platform, repos []rpmmd.RepoCo
 	return p
 }
 
-func (p *OS) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p *OS) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	platformPackages := p.platform.GetPackages()
 
 	var environmentPackages []string
@@ -395,7 +395,7 @@ func (p *OS) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	return chain, nil
 }
 
-func (p *OS) getContainerSources() []container.SourceSpec {
+func (p *OS) GetContainerSources() []container.SourceSpec {
 	return p.OSCustomizations.Containers
 }
 
@@ -418,7 +418,7 @@ func tomlPkgsFor(distro Distro) ([]string, error) {
 	}
 }
 
-func (p *OS) getBuildPackages(distro Distro) ([]string, error) {
+func (p *OS) GetBuildPackages(distro Distro) ([]string, error) {
 	packages := p.platform.GetBuildPackages()
 	if p.PartitionTable != nil {
 		packages = append(packages, p.PartitionTable.GetBuildPackages()...)
@@ -486,7 +486,7 @@ func (p *OS) getBuildPackages(distro Distro) ([]string, error) {
 	return packages, nil
 }
 
-func (p *OS) getOSTreeCommitSources() []ostree.SourceSpec {
+func (p *OS) GetOSTreeCommitSources() []ostree.SourceSpec {
 	if p.OSTreeParent == nil {
 		return nil
 	}
@@ -496,7 +496,7 @@ func (p *OS) getOSTreeCommitSources() []ostree.SourceSpec {
 	}
 }
 
-func (p *OS) getOSTreeCommits() []ostree.CommitSpec {
+func (p *OS) GetOSTreeCommits() []ostree.CommitSpec {
 	if p.ostreeParentSpec == nil {
 		return nil
 	}
@@ -511,18 +511,18 @@ func (p *OS) KernelVersion() string {
 	return p.kernelVer
 }
 
-func (p *OS) getPackageSpecs() rpmmd.PackageList {
+func (p *OS) GetPackageSpecs() rpmmd.PackageList {
 	if p.depsolveResult == nil {
 		return nil
 	}
 	return p.depsolveResult.Transactions.AllPackages()
 }
 
-func (p *OS) getContainerSpecs() []container.Spec {
+func (p *OS) GetContainerSpecs() []container.Spec {
 	return p.containerSpecs
 }
 
-func (p *OS) serializeStart(inputs Inputs) error {
+func (p *OS) SerializeStart(inputs Inputs) error {
 	if p.depsolveResult != nil {
 		return errors.New("OS: double call to serializeStart()")
 	}
@@ -547,7 +547,7 @@ func (p *OS) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *OS) serializeEnd() {
+func (p *OS) SerializeEnd() {
 	if p.depsolveResult == nil {
 		panic("serializeEnd() call when serialization not in progress")
 	}
@@ -557,7 +557,7 @@ func (p *OS) serializeEnd() {
 	p.ostreeParentSpec = nil
 }
 
-func (p *OS) serialize() (osbuild.Pipeline, error) {
+func (p *OS) Serialize() (osbuild.Pipeline, error) {
 	if p.depsolveResult == nil {
 		return osbuild.Pipeline{}, fmt.Errorf("serialization not started")
 	}
@@ -1386,7 +1386,7 @@ func (p *OS) Platform() platform.Platform {
 	return p.platform
 }
 
-func (p *OS) getInline() []string {
+func (p *OS) GetInline() []string {
 	return p.inlineData
 }
 
@@ -1407,11 +1407,11 @@ func (p *OS) addStagesForAllFilesAndInlineData(pipeline *osbuild.Pipeline, files
 	}
 }
 
-// fileRefs ensures that any files from customizations that require fetching data
+// FileRefs ensures that any files from customizations that require fetching data
 // (e.g. via the "uri" key in customizations) are added to the manifests "sources"
 //
 // Note that the actual copy/chmod/... stages are generated via addStagesForAllFilesAndInlineData
-func (p *OS) fileRefs() ([]string, error) {
+func (p *OS) FileRefs() ([]string, error) {
 	var fileRefs []string
 
 	for _, file := range p.OSCustomizations.Files {

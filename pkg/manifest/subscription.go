@@ -37,7 +37,7 @@ func NewSubscription(buildPipeline Build, subOptions *subscription.ImageOptions)
 	return p
 }
 
-func (p *Subscription) serialize() (osbuild.Pipeline, error) {
+func (p *Subscription) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -64,7 +64,7 @@ func (p *Subscription) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *Subscription) getInline() []string {
+func (p *Subscription) GetInline() []string {
 	inlineData := []string{}
 
 	// inline data for custom files

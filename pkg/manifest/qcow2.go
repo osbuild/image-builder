@@ -40,7 +40,7 @@ func NewQCOW2(buildPipeline Build, imgPipeline FilePipeline) *QCOW2 {
 	return p
 }
 
-func (p *QCOW2) serialize() (osbuild.Pipeline, error) {
+func (p *QCOW2) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -58,7 +58,7 @@ func (p *QCOW2) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *QCOW2) getBuildPackages(Distro) ([]string, error) {
+func (p *QCOW2) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"qemu-img"}, nil
 }
 

@@ -40,7 +40,7 @@ func NewBootcPXETree(buildPipeline Build, treePipeline TreePipeline, platform pl
 }
 
 // Create a directory tree containing the kernel, initrd, and compressed rootfs
-func (p *BootcPXETree) serialize() (osbuild.Pipeline, error) {
+func (p *BootcPXETree) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return pipeline, err
@@ -161,7 +161,7 @@ func (p *BootcPXETree) makeREADME() ([]*osbuild.Stage, error) {
 	return osbuild.GenFileNodesStages([]*fsnode.File{f}), nil
 }
 
-func (p *BootcPXETree) getInline() []string {
+func (p *BootcPXETree) GetInline() []string {
 	inlineData := []string{}
 
 	// inline data for custom files

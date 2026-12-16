@@ -37,7 +37,7 @@ func NewZstd(buildPipeline Build, imgPipeline FilePipeline, name string) *Zstd {
 	return p
 }
 
-func (p *Zstd) serialize() (osbuild.Pipeline, error) {
+func (p *Zstd) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -53,7 +53,7 @@ func (p *Zstd) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *Zstd) getBuildPackages(Distro) ([]string, error) {
+func (p *Zstd) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"zstd"}, nil
 }
 

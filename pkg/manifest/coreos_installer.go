@@ -119,7 +119,7 @@ func (p *CoreOSInstaller) getBootPackages() ([]string, error) {
 	return packages, nil
 }
 
-func (p *CoreOSInstaller) getBuildPackages(Distro) ([]string, error) {
+func (p *CoreOSInstaller) GetBuildPackages(Distro) ([]string, error) {
 	packages, err := p.getBootPackages()
 	if err != nil {
 		return nil, fmt.Errorf("cannot get boot packages for build packages: %w", err)
@@ -136,7 +136,7 @@ func (p *CoreOSInstaller) getBuildPackages(Distro) ([]string, error) {
 	return packages, nil
 }
 
-func (p *CoreOSInstaller) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p *CoreOSInstaller) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	packages, err := p.getBootPackages()
 	if err != nil {
 		return nil, fmt.Errorf("cannot boot package set for package set chain: %w", err)
@@ -151,14 +151,14 @@ func (p *CoreOSInstaller) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error)
 	}, nil
 }
 
-func (p *CoreOSInstaller) getPackageSpecs() rpmmd.PackageList {
+func (p *CoreOSInstaller) GetPackageSpecs() rpmmd.PackageList {
 	if p.depsolveResult == nil {
 		return nil
 	}
 	return p.depsolveResult.Transactions.AllPackages()
 }
 
-func (p *CoreOSInstaller) serializeStart(inputs Inputs) error {
+func (p *CoreOSInstaller) SerializeStart(inputs Inputs) error {
 	if p.depsolveResult != nil {
 		return errors.New("CoreOSInstaller: double call to serializeStart()")
 	}
@@ -173,7 +173,7 @@ func (p *CoreOSInstaller) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *CoreOSInstaller) getInline() []string {
+func (p *CoreOSInstaller) GetInline() []string {
 	inlineData := []string{}
 	// inline data for FDO cert
 	if p.FDO != nil && p.FDO.DiunPubKeyRootCerts != "" {
@@ -188,7 +188,7 @@ func (p *CoreOSInstaller) getInline() []string {
 	return inlineData
 }
 
-func (p *CoreOSInstaller) serializeEnd() {
+func (p *CoreOSInstaller) SerializeEnd() {
 	if p.depsolveResult == nil {
 		panic("serializeEnd() call when serialization not in progress")
 	}
@@ -196,7 +196,7 @@ func (p *CoreOSInstaller) serializeEnd() {
 	p.depsolveResult = nil
 }
 
-func (p *CoreOSInstaller) serialize() (osbuild.Pipeline, error) {
+func (p *CoreOSInstaller) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err

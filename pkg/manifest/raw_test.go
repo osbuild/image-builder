@@ -24,11 +24,11 @@ func TestRawImageType2UKIInstall(t *testing.T) {
 	raw := NewRawImage(target.BuildPipeline(), target, NewDiskCustomizations())
 	raw.DiskCustomizations.UKIInstall = UKIInstallType2
 
-	_, err := raw.serialize()
+	_, err := raw.Serialize()
 	require.ErrorContains(t, err, "uki_install requires a separate UKI pipeline")
 	target.UKISource = NewUKI(target.BuildPipeline(), nil)
 
-	pipeline, err := raw.serialize()
+	pipeline, err := raw.Serialize()
 	require.NoError(t, err)
 	var install *osbuild.Stage
 	for i, stage := range pipeline.Stages {
@@ -51,7 +51,7 @@ func TestRawImageType2UKIInstall(t *testing.T) {
 	}, install.Options.(*osbuild.CopyStageOptions).Paths)
 
 	raw.DiskCustomizations.UKIInstall = ""
-	pipeline, err = raw.serialize()
+	pipeline, err = raw.Serialize()
 	require.NoError(t, err)
 	for _, stage := range pipeline.Stages {
 		assert.NotEqual(t, install.Inputs, stage.Inputs)
@@ -59,7 +59,7 @@ func TestRawImageType2UKIInstall(t *testing.T) {
 
 	raw.DiskCustomizations.UKIInstall = UKIInstallType2
 	esp.Type = disk.FilesystemDataGUID
-	_, err = raw.serialize()
+	_, err = raw.Serialize()
 	require.ErrorContains(t, err, "failed to find mountpoint for ESP")
 }
 
@@ -77,7 +77,7 @@ func TestRawImageBootFilesKernelVersion(t *testing.T) {
 	target.kernelVer = kernelVersion
 	image := NewRawImage(target.BuildPipeline(), target, DiskCustomizations{PartitioningTool: osbuild.PTSgdisk})
 
-	pipeline, err := image.serialize()
+	pipeline, err := image.Serialize()
 	require.NoError(t, err)
 	var copies []osbuild.CopyStagePath
 	for _, stage := range pipeline.Stages {

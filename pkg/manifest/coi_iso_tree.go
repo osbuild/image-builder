@@ -58,7 +58,7 @@ func NewCoreOSISOTree(
 	return p
 }
 
-func (p *CoreOSISOTree) serialize() (osbuild.Pipeline, error) {
+func (p *CoreOSISOTree) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err

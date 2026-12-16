@@ -41,8 +41,8 @@ func NewRawImage(buildPipeline Build, treePipeline *OS, diskCustomizations DiskC
 	return p
 }
 
-func (p *RawImage) getBuildPackages(d Distro) ([]string, error) {
-	pkgs, err := p.treePipeline.getBuildPackages(d)
+func (p *RawImage) GetBuildPackages(d Distro) ([]string, error) {
+	pkgs, err := p.treePipeline.GetBuildPackages(d)
 	if err != nil {
 		return nil, fmt.Errorf("cannget get build packages from %q: %w", p.treePipeline.Name(), err)
 	}
@@ -52,7 +52,7 @@ func (p *RawImage) getBuildPackages(d Distro) ([]string, error) {
 	return pkgs, nil
 }
 
-func (p *RawImage) serialize() (osbuild.Pipeline, error) {
+func (p *RawImage) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err

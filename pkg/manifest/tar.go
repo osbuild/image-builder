@@ -49,7 +49,7 @@ func NewTar(buildPipeline Build, inputPipeline Pipeline, pipelinename string) *T
 	return p
 }
 
-func (p *Tar) serialize() (osbuild.Pipeline, error) {
+func (p *Tar) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -73,7 +73,7 @@ func (p *Tar) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *Tar) getBuildPackages(Distro) ([]string, error) {
+func (p *Tar) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"tar"}, nil
 }
 

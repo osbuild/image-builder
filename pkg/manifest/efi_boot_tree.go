@@ -46,7 +46,7 @@ func NewEFIBootTree(buildPipeline Build, product, version string) *EFIBootTree {
 	return p
 }
 
-func (p *EFIBootTree) serialize() (osbuild.Pipeline, error) {
+func (p *EFIBootTree) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -156,7 +156,7 @@ func (bt *EFIBootTree) GetISOBootStages(inputName string, pt *disk.PartitionTabl
 	return stages, []*fsnode.File{}, nil
 }
 
-func (p *EFIBootTree) getBuildPackages(distro Distro) ([]string, error) {
+func (p *EFIBootTree) GetBuildPackages(distro Distro) ([]string, error) {
 	return p.Platform.GetBuildPackages(), nil
 }
 

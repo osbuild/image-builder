@@ -52,7 +52,7 @@ func NewSysextTree(buildPipeline Build, platform platform.Platform, repos []rpmm
 	return p
 }
 
-func (p *SysextTree) serializeStart(inputs Inputs) error {
+func (p *SysextTree) SerializeStart(inputs Inputs) error {
 	if p.depsolveResult != nil {
 		return errors.New("SysextTree: double call to serializeStart()")
 	}
@@ -62,14 +62,14 @@ func (p *SysextTree) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *SysextTree) serializeEnd() {
+func (p *SysextTree) SerializeEnd() {
 	if p.depsolveResult == nil {
 		panic("serializeEnd() call when serialization not in progress")
 	}
 	p.depsolveResult = nil
 }
 
-func (p *SysextTree) serialize() (osbuild.Pipeline, error) {
+func (p *SysextTree) Serialize() (osbuild.Pipeline, error) {
 	if p.depsolveResult == nil {
 		return osbuild.Pipeline{}, fmt.Errorf("serialization not started")
 	}
@@ -98,7 +98,7 @@ func (p *SysextTree) serialize() (osbuild.Pipeline, error) {
 		// Keys provided by the reference packages have already been imported
 		// into the copied RPM database. Only import keys from new packages.
 		if baseRPMOptions != nil {
-			installed := ref.getPackageSpecs()
+			installed := ref.GetPackageSpecs()
 			inheritedKeys := (depsolvednf.TransactionList{installed}).GetFilesTransactionInfo(baseRPMOptions.GPGKeysFromTree)
 			baseRPMOptions.GPGKeysFromTree = slices.DeleteFunc(baseRPMOptions.GPGKeysFromTree, func(path string) bool {
 				_, inherited := inheritedKeys[path]
@@ -115,7 +115,7 @@ func (p *SysextTree) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *SysextTree) getPackageSetChain(d Distro) ([]rpmmd.PackageSet, error) {
+func (p *SysextTree) GetPackageSetChain(d Distro) ([]rpmmd.PackageSet, error) {
 	pkgSet := p.Customizations.PackageSet
 	if len(pkgSet.Include) == 0 && len(pkgSet.Exclude) == 0 {
 		return nil, nil
@@ -126,7 +126,7 @@ func (p *SysextTree) getPackageSetChain(d Distro) ([]rpmmd.PackageSet, error) {
 	var chain []rpmmd.PackageSet
 	if p.depsolveReferencePipeline != nil {
 		var err error
-		chain, err = p.depsolveReferencePipeline.getPackageSetChain(d)
+		chain, err = p.depsolveReferencePipeline.GetPackageSetChain(d)
 		if err != nil {
 			return nil, fmt.Errorf("getting reference package set chain: %w", err)
 		}
@@ -170,7 +170,7 @@ func NewSysextPrep(
 	return p
 }
 
-func (p *SysextPrep) serialize() (osbuild.Pipeline, error) {
+func (p *SysextPrep) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err

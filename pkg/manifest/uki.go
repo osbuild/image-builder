@@ -76,11 +76,11 @@ func NewUKI(build Build, repos []rpmmd.RepoConfig) *UKI {
 	return p
 }
 
-func (p *UKI) getBuildPackages(Distro) ([]string, error) {
+func (p *UKI) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"rpm"}, nil
 }
 
-func (p *UKI) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p *UKI) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	if err := p.Strategy.Validate(); err != nil {
 		return nil, err
 	}
@@ -97,7 +97,7 @@ func (p *UKI) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	return []rpmmd.PackageSet{set}, nil
 }
 
-func (p *UKI) serializeStart(inputs Inputs) error {
+func (p *UKI) SerializeStart(inputs Inputs) error {
 	if p.depsolved != nil {
 		return errors.New("UKI: double call to serializeStart()")
 	}
@@ -116,20 +116,20 @@ func (p *UKI) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *UKI) serializeEnd() { p.depsolved = nil; p.kernelVer = "" }
+func (p *UKI) SerializeEnd() { p.depsolved = nil; p.kernelVer = "" }
 
-func (p *UKI) getPackageSpecs() rpmmd.PackageList {
+func (p *UKI) GetPackageSpecs() rpmmd.PackageList {
 	if p.depsolved == nil {
 		return nil
 	}
 	return p.depsolved.Transactions.AllPackages()
 }
 
-func (p *UKI) getInline() []string {
+func (p *UKI) GetInline() []string {
 	return []string{kernelInstallConfig, ukiEntryToken}
 }
 
-func (p *UKI) serialize() (osbuild.Pipeline, error) {
+func (p *UKI) Serialize() (osbuild.Pipeline, error) {
 	if p.depsolved == nil {
 		return osbuild.Pipeline{}, fmt.Errorf("UKI: serialization not started")
 	}

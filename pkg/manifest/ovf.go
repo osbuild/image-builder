@@ -31,7 +31,7 @@ func NewOVF(buildPipeline Build, imgPipeline *VMDK) *OVF {
 	return p
 }
 
-func (p *OVF) serialize() (osbuild.Pipeline, error) {
+func (p *OVF) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -64,6 +64,6 @@ func (p *OVF) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *OVF) getBuildPackages(Distro) ([]string, error) {
+func (p *OVF) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"qemu-img"}, nil
 }

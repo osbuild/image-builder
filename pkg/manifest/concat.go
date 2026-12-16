@@ -40,7 +40,7 @@ func (p *Concat) SetFilename(filename string) {
 	p.filename = filename
 }
 
-func (p *Concat) serialize() (osbuild.Pipeline, error) {
+func (p *Concat) Serialize() (osbuild.Pipeline, error) {
 	if len(p.inputPipelines) == 0 {
 		return osbuild.Pipeline{}, fmt.Errorf("concat requires at least one input pipeline")
 	}

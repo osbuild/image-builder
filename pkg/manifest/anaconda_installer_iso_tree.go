@@ -177,7 +177,7 @@ func NewAnacondaInstallerISOTree(
 	return p
 }
 
-func (p *AnacondaInstallerISOTree) getOSTreeCommitSources() []ostree.SourceSpec {
+func (p *AnacondaInstallerISOTree) GetOSTreeCommitSources() []ostree.SourceSpec {
 	if p.OSTreeCommitSource == nil {
 		return nil
 	}
@@ -187,21 +187,21 @@ func (p *AnacondaInstallerISOTree) getOSTreeCommitSources() []ostree.SourceSpec 
 	}
 }
 
-func (p *AnacondaInstallerISOTree) getOSTreeCommits() []ostree.CommitSpec {
+func (p *AnacondaInstallerISOTree) GetOSTreeCommits() []ostree.CommitSpec {
 	if p.ostreeCommitSpec == nil {
 		return nil
 	}
 	return []ostree.CommitSpec{*p.ostreeCommitSpec}
 }
 
-func (p *AnacondaInstallerISOTree) getContainerSpecs() []container.Spec {
+func (p *AnacondaInstallerISOTree) GetContainerSpecs() []container.Spec {
 	if p.containerSpec == nil {
 		return []container.Spec{}
 	}
 	return []container.Spec{*p.containerSpec}
 }
 
-func (p *AnacondaInstallerISOTree) getContainerSources() []container.SourceSpec {
+func (p *AnacondaInstallerISOTree) GetContainerSources() []container.SourceSpec {
 	if p.ContainerSource == nil {
 		return []container.SourceSpec{}
 	}
@@ -210,7 +210,7 @@ func (p *AnacondaInstallerISOTree) getContainerSources() []container.SourceSpec 
 	}
 }
 
-func (p *AnacondaInstallerISOTree) getInline() []string {
+func (p *AnacondaInstallerISOTree) GetInline() []string {
 	inlineData := []string{}
 
 	// inline data for custom files
@@ -220,7 +220,7 @@ func (p *AnacondaInstallerISOTree) getInline() []string {
 
 	return inlineData
 }
-func (p *AnacondaInstallerISOTree) getBuildPackages(_ Distro) ([]string, error) {
+func (p *AnacondaInstallerISOTree) GetBuildPackages(_ Distro) ([]string, error) {
 	if p.anacondaPipeline.BootcLivefsContainer != nil {
 		return nil, nil
 	}
@@ -327,7 +327,7 @@ func (p *AnacondaInstallerISOTree) NewErofsStage() (*osbuild.Stage, error) {
 	return osbuild.NewErofsStage(erofsOptions, p.anacondaPipeline.Name()), nil
 }
 
-func (p *AnacondaInstallerISOTree) serializeStart(inputs Inputs) error {
+func (p *AnacondaInstallerISOTree) SerializeStart(inputs Inputs) error {
 	if p.ostreeCommitSpec != nil || p.containerSpec != nil {
 		return errors.New("AnacondaInstallerISOTree: double call to serializeStart()")
 	}
@@ -351,12 +351,12 @@ func (p *AnacondaInstallerISOTree) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *AnacondaInstallerISOTree) serializeEnd() {
+func (p *AnacondaInstallerISOTree) SerializeEnd() {
 	p.ostreeCommitSpec = nil
 	p.containerSpec = nil
 }
 
-func (p *AnacondaInstallerISOTree) serialize() (osbuild.Pipeline, error) {
+func (p *AnacondaInstallerISOTree) Serialize() (osbuild.Pipeline, error) {
 	// If the anaconda pipeline is a payload then we need one of three payload types
 	if p.anacondaPipeline.Type == AnacondaInstallerTypePayload {
 		count := 0

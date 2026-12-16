@@ -23,7 +23,7 @@ func NewISORootfsImg(buildPipeline Build, installerPipeline Pipeline) *ISORootfs
 	return p
 }
 
-func (p *ISORootfsImg) serialize() (osbuild.Pipeline, error) {
+func (p *ISORootfsImg) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err

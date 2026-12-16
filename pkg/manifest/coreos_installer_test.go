@@ -42,9 +42,9 @@ func TestCoreOSInstallerDracutModulesAndDrivers(t *testing.T) {
 	coiPipeline := newCoreOSInstaller()
 	coiPipeline.AdditionalDracutModules = []string{"test-module"}
 	coiPipeline.AdditionalDrivers = []string{"test-driver"}
-	err := coiPipeline.serializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: transactions}})
+	err := coiPipeline.SerializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: transactions}})
 	require.NoError(t, err)
-	pipeline, err := coiPipeline.serialize()
+	pipeline, err := coiPipeline.Serialize()
 	require.NoError(t, err)
 
 	require := require.New(t)

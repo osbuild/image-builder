@@ -37,7 +37,7 @@ func NewPXETree(buildPipeline Build, osPipeline *OS) *PXETree {
 	return p
 }
 
-func (p *PXETree) getBuildPackages(Distro) ([]string, error) {
+func (p *PXETree) GetBuildPackages(Distro) ([]string, error) {
 	switch p.RootfsType {
 	case ErofsRootfs:
 		return []string{"erofs-utils"}, nil
@@ -47,7 +47,7 @@ func (p *PXETree) getBuildPackages(Distro) ([]string, error) {
 }
 
 // Create a directory tree containing the kernel, initrd, and compressed rootfs
-func (p *PXETree) serialize() (osbuild.Pipeline, error) {
+func (p *PXETree) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return pipeline, err
@@ -201,7 +201,7 @@ func (p *PXETree) makeREADME() ([]*osbuild.Stage, error) {
 	return osbuild.GenFileNodesStages([]*fsnode.File{f}), nil
 }
 
-func (p *PXETree) getInline() []string {
+func (p *PXETree) GetInline() []string {
 	inlineData := []string{}
 
 	// inline data for custom files

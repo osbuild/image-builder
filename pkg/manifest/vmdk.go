@@ -40,7 +40,7 @@ func NewVMDK(buildPipeline Build, imgPipeline FilePipeline) *VMDK {
 	return p
 }
 
-func (p *VMDK) serialize() (osbuild.Pipeline, error) {
+func (p *VMDK) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -56,7 +56,7 @@ func (p *VMDK) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *VMDK) getBuildPackages(Distro) ([]string, error) {
+func (p *VMDK) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"qemu-img"}, nil
 }
 

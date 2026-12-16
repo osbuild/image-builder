@@ -36,7 +36,7 @@ func NewRawOStreeImage(buildPipeline Build, treePipeline *OSTreeDeployment, plat
 	return p
 }
 
-func (p *RawOSTreeImage) getBuildPackages(Distro) ([]string, error) {
+func (p *RawOSTreeImage) GetBuildPackages(Distro) ([]string, error) {
 	packages := p.platform.GetBuildPackages()
 	packages = append(packages, p.platform.GetPackages()...)
 	packages = append(packages, p.treePipeline.PartitionTable.GetBuildPackages()...)
@@ -50,7 +50,7 @@ func (p *RawOSTreeImage) getBuildPackages(Distro) ([]string, error) {
 	return packages, nil
 }
 
-func (p *RawOSTreeImage) serialize() (osbuild.Pipeline, error) {
+func (p *RawOSTreeImage) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err

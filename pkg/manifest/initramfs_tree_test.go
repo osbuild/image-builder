@@ -61,12 +61,12 @@ func TestInitramfsServices(t *testing.T) {
 func TestInitramfsKernelModules(t *testing.T) {
 	source := NewTestOS()
 	source.OSCustomizations.KernelName = "kernel-core"
-	require.NoError(t, source.serializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{
+	require.NoError(t, source.SerializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{
 		Transactions: depsolvednf.TransactionList{{{
 			Name: "kernel-core", Version: "7.3.4", Release: "300.fc45", Arch: "x86_64",
 		}}},
 	}}))
-	defer source.serializeEnd()
+	defer source.SerializeEnd()
 	tree := NewInitramfsTree(source.BuildPipeline(), &platform.Data{}, nil)
 	tree.Customizations.KernelModules = &kernelmodules.KernelModules{From: source.Name()}
 	tree.Customizations.Firmware = &firmware.Firmware{From: source.Name()}
@@ -74,10 +74,10 @@ func TestInitramfsKernelModules(t *testing.T) {
 	require.NoError(t, err)
 	tree.Customizations.Files = []*fsnode.File{file}
 	tree.Customizations.EnabledServices = []string{"example.service"}
-	require.NoError(t, tree.serializeStart(Inputs{}))
-	defer tree.serializeEnd()
+	require.NoError(t, tree.SerializeStart(Inputs{}))
+	defer tree.SerializeEnd()
 
-	pipeline, err := tree.serialize()
+	pipeline, err := tree.Serialize()
 	require.NoError(t, err)
 	require.Greater(t, len(pipeline.Stages), 2)
 	stage := pipeline.Stages[0]
@@ -91,7 +91,7 @@ func TestInitramfsKernelModules(t *testing.T) {
 	assert.Equal(t, osbuild.NewPipelineTreeInputs("firmware", "os"), pipeline.Stages[2].Inputs)
 	assert.Equal(t, "org.osbuild.systemd", pipeline.Stages[len(pipeline.Stages)-1].Type)
 	// The module source is not installed as part of the initramfs package set.
-	chain, err := tree.getPackageSetChain(DISTRO_FEDORA)
+	chain, err := tree.GetPackageSetChain(DISTRO_FEDORA)
 	require.NoError(t, err)
 	assert.Nil(t, chain)
 }
@@ -121,9 +121,9 @@ func TestInitramfsKernelModulesErrors(t *testing.T) {
 				NewOS(build, &platform.Data{}, nil)
 			}
 			tree.Customizations.KernelModules = &kernelmodules.KernelModules{From: tc.from}
-			require.NoError(t, tree.serializeStart(Inputs{}))
-			defer tree.serializeEnd()
-			_, err := tree.serialize()
+			require.NoError(t, tree.SerializeStart(Inputs{}))
+			defer tree.SerializeEnd()
+			_, err := tree.Serialize()
 			require.ErrorContains(t, err, tc.message)
 		})
 	}
@@ -137,10 +137,10 @@ func TestInitramfsFirmware(t *testing.T) {
 	file, err := fsnode.NewFile("/usr/lib/firmware/override.bin", nil, nil, nil, []byte("override"))
 	require.NoError(t, err)
 	tree.Customizations.Files = []*fsnode.File{file}
-	require.NoError(t, tree.serializeStart(Inputs{}))
-	defer tree.serializeEnd()
+	require.NoError(t, tree.SerializeStart(Inputs{}))
+	defer tree.SerializeEnd()
 
-	pipeline, err := tree.serialize()
+	pipeline, err := tree.Serialize()
 	require.NoError(t, err)
 	require.Greater(t, len(pipeline.Stages), 2)
 	assert.Equal(t, "org.osbuild.mkdir", pipeline.Stages[0].Type)
@@ -155,10 +155,10 @@ func TestInitramfsFirmware(t *testing.T) {
 	for _, stage := range pipeline.Stages {
 		assert.NotEqual(t, "org.osbuild.kernel-modules.copy", stage.Type)
 	}
-	packages, err := tree.getBuildPackages(DISTRO_FEDORA)
+	packages, err := tree.GetBuildPackages(DISTRO_FEDORA)
 	require.NoError(t, err)
 	assert.Contains(t, packages, "coreutils")
-	chain, err := tree.getPackageSetChain(DISTRO_FEDORA)
+	chain, err := tree.GetPackageSetChain(DISTRO_FEDORA)
 	require.NoError(t, err)
 	assert.Nil(t, chain)
 }
@@ -174,9 +174,9 @@ func TestInitramfsFirmwareErrors(t *testing.T) {
 			source := NewTestOS()
 			tree := NewInitramfsTree(source.BuildPipeline(), &platform.Data{}, nil)
 			tree.Customizations.Firmware = &firmware.Firmware{From: tc.from}
-			require.NoError(t, tree.serializeStart(Inputs{}))
-			defer tree.serializeEnd()
-			_, err := tree.serialize()
+			require.NoError(t, tree.SerializeStart(Inputs{}))
+			defer tree.SerializeEnd()
+			_, err := tree.Serialize()
 			require.ErrorContains(t, err, tc.message)
 		})
 	}

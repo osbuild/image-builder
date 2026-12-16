@@ -29,7 +29,7 @@ func (p *Erofs) SetFilename(filename string) {
 	p.filename = filename
 }
 
-func (p *Erofs) serialize() (osbuild.Pipeline, error) {
+func (p *Erofs) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -43,7 +43,7 @@ func (p *Erofs) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *Erofs) getBuildPackages(Distro) ([]string, error) {
+func (p *Erofs) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"erofs-utils"}, nil
 }
 

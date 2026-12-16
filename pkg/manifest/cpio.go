@@ -32,7 +32,7 @@ func (p *CPIO) SetFilename(filename string) {
 	p.filename = filename
 }
 
-func (p *CPIO) serialize() (osbuild.Pipeline, error) {
+func (p *CPIO) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -45,7 +45,7 @@ func (p *CPIO) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *CPIO) getBuildPackages(Distro) ([]string, error) {
+func (p *CPIO) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"cpio"}, nil
 }
 

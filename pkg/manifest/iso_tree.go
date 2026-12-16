@@ -103,7 +103,7 @@ func (p *ISOTree) NewErofsStage() (*osbuild.Stage, error) {
 	return osbuild.NewErofsStage(erofsOptions, p.treePipeline.Name()), nil
 }
 
-func (p *ISOTree) serialize() (osbuild.Pipeline, error) {
+func (p *ISOTree) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -188,7 +188,7 @@ func (p *ISOTree) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *ISOTree) getInline() []string {
+func (p *ISOTree) GetInline() []string {
 	inlineData := []string{}
 
 	// inline data for custom files

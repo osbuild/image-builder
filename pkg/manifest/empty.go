@@ -68,34 +68,34 @@ func NewContentTestBuild(m *Manifest, packageSets []rpmmd.PackageSet, containers
 	return pipeline
 }
 
-func (p *ContentTest) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p *ContentTest) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	return p.packageSets, nil
 }
 
-func (p *ContentTest) getContainerSources() []container.SourceSpec {
+func (p *ContentTest) GetContainerSources() []container.SourceSpec {
 	return p.containers
 }
 
-func (p *ContentTest) getOSTreeCommitSources() []ostree.SourceSpec {
+func (p *ContentTest) GetOSTreeCommitSources() []ostree.SourceSpec {
 	return p.commits
 }
 
-func (p *ContentTest) getPackageSpecs() rpmmd.PackageList {
+func (p *ContentTest) GetPackageSpecs() rpmmd.PackageList {
 	if p.depsolveResult == nil {
 		return nil
 	}
 	return p.depsolveResult.Transactions.AllPackages()
 }
 
-func (p *ContentTest) getContainerSpecs() []container.Spec {
+func (p *ContentTest) GetContainerSpecs() []container.Spec {
 	return p.containerSpecs
 }
 
-func (p *ContentTest) getOSTreeCommits() []ostree.CommitSpec {
+func (p *ContentTest) GetOSTreeCommits() []ostree.CommitSpec {
 	return p.commitSpecs
 }
 
-func (p *ContentTest) serializeStart(inputs Inputs) error {
+func (p *ContentTest) SerializeStart(inputs Inputs) error {
 	if p.serializing {
 		return errors.New("ContentTest: double call to serializeStart()")
 	}
@@ -107,7 +107,7 @@ func (p *ContentTest) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *ContentTest) serializeEnd() {
+func (p *ContentTest) SerializeEnd() {
 	if !p.serializing {
 		panic("serializeEnd() call when serialization not in progress")
 	}
@@ -118,7 +118,7 @@ func (p *ContentTest) serializeEnd() {
 	p.serializing = false
 }
 
-func (p *ContentTest) serialize() (osbuild.Pipeline, error) {
+func (p *ContentTest) Serialize() (osbuild.Pipeline, error) {
 	if !p.serializing {
 		return osbuild.Pipeline{}, fmt.Errorf("ContentTest: serialization not started")
 	}

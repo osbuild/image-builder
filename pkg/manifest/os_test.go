@@ -76,7 +76,7 @@ func TestSubscriptionManagerCommands(t *testing.T) {
 		ServerUrl:     "subscription.rhsm.redhat.com",
 		BaseUrl:       "http://cdn.redhat.com/",
 	}
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 	CheckSystemdStageOptions(t, pipeline.Stages, []string{
 		"/usr/sbin/subscription-manager config --server.hostname 'subscription.rhsm.redhat.com'",
@@ -93,7 +93,7 @@ func TestSubscriptionManagerInsightsCommands(t *testing.T) {
 		BaseUrl:       "http://cdn.redhat.com/",
 		Insights:      true,
 	}
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 	CheckSystemdStageOptions(t, pipeline.Stages, []string{
 		"/usr/sbin/subscription-manager config --server.hostname 'subscription.rhsm.redhat.com'",
@@ -113,7 +113,7 @@ func TestRhcInsightsCommands(t *testing.T) {
 		Rhc:           true,
 	}
 	os.OSCustomizations.PermissiveRHC = common.ToPtr(true)
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 	CheckSystemdStageOptions(t, pipeline.Stages, []string{
 		"/usr/sbin/subscription-manager config --server.hostname 'subscription.rhsm.redhat.com'",
@@ -169,7 +169,7 @@ func TestBootupdStage(t *testing.T) {
 	os := manifest.NewTestOS()
 	os.OSTreeRef = "some/ref"
 	os.Bootupd = true
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.bootupd.gen-metadata", pipeline.Stages)
@@ -190,7 +190,7 @@ func TestOSTreeRPMDatabaseMacro(t *testing.T) {
 			os := manifest.NewTestOS()
 			os.OSTreeRef = tc.ostreeRef
 			os.Bootupd = tc.bootupd
-			pipeline, err := os.Serialize()
+			pipeline, err := os.SerializeWithMockedTransactions()
 			require.NoError(t, err)
 
 			macro := findStage("org.osbuild.rpm.macros", pipeline.Stages)
@@ -227,7 +227,7 @@ func TestInsightsClientConfigStage(t *testing.T) {
 			Path:  "some/path",
 		},
 	}
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.insights-client.config", pipeline.Stages)
@@ -281,7 +281,7 @@ func TestMachineIdUninitializedIncludesMachineIdStage(t *testing.T) {
 
 	os.OSCustomizations.MachineIdUninitialized = true
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.machine-id", pipeline.Stages)
@@ -291,7 +291,7 @@ func TestMachineIdUninitializedIncludesMachineIdStage(t *testing.T) {
 func TestMachineIdUninitializedDoesNotIncludeMachineIdStage(t *testing.T) {
 	os := manifest.NewTestOS()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.machine-id", pipeline.Stages)
@@ -336,7 +336,7 @@ func TestModularityIncludesConfigStage(t *testing.T) {
 func TestModularityDoesNotIncludeConfigStage(t *testing.T) {
 	os := manifest.NewTestOS()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.dnf.module-config", pipeline.Stages)
@@ -395,7 +395,7 @@ func TestOSPipelineFStabStage(t *testing.T) {
 	os.PartitionTable = testdisk.MakeFakePartitionTable("/")                     // PT specifics don't matter
 	os.DiskCustomizations.MountConfiguration = osbuild.MOUNT_CONFIGURATION_FSTAB // set it explicitly just to be sure
 
-	checkStagesForFSTab(t, common.Must(os.Serialize()).Stages)
+	checkStagesForFSTab(t, common.Must(os.SerializeWithMockedTransactions()).Stages)
 }
 
 func TestOSPipelineMountUnitStages(t *testing.T) {
@@ -405,7 +405,7 @@ func TestOSPipelineMountUnitStages(t *testing.T) {
 	os.PartitionTable = testdisk.MakeFakePartitionTable("/", "/home")
 	os.DiskCustomizations.MountConfiguration = osbuild.MOUNT_CONFIGURATION_UNITS
 
-	checkStagesForMountUnits(t, common.Must(os.Serialize()).Stages, expectedUnits)
+	checkStagesForMountUnits(t, common.Must(os.SerializeWithMockedTransactions()).Stages, expectedUnits)
 }
 
 func TestOSPipelineMountNoneStages(t *testing.T) {
@@ -414,7 +414,7 @@ func TestOSPipelineMountNoneStages(t *testing.T) {
 	os.PartitionTable = testdisk.MakeFakePartitionTable("/", "/home")
 	os.DiskCustomizations.MountConfiguration = osbuild.MOUNT_CONFIGURATION_NONE
 
-	checkStagesForNoMounts(t, common.Must(os.Serialize()).Stages)
+	checkStagesForNoMounts(t, common.Must(os.SerializeWithMockedTransactions()).Stages)
 }
 
 func TestLanguageIncludesLocaleStage(t *testing.T) {
@@ -422,7 +422,7 @@ func TestLanguageIncludesLocaleStage(t *testing.T) {
 
 	os.OSCustomizations.Language = "en_US.UTF-8"
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.locale", pipeline.Stages)
@@ -432,7 +432,7 @@ func TestLanguageIncludesLocaleStage(t *testing.T) {
 func TestLanguageDoesNotIncludeLocaleStage(t *testing.T) {
 	os := manifest.NewTestOS()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.locale", pipeline.Stages)
@@ -444,7 +444,7 @@ func TestTimezoneIncludesTimezoneStage(t *testing.T) {
 
 	os.OSCustomizations.Timezone = "Etc/UTC"
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.timezone", pipeline.Stages)
@@ -454,7 +454,7 @@ func TestTimezoneIncludesTimezoneStage(t *testing.T) {
 func TestTimezoneDoesNotIncludeTimezoneStage(t *testing.T) {
 	os := manifest.NewTestOS()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.timezone", pipeline.Stages)
@@ -466,7 +466,7 @@ func TestHostnameIncludesHostnameStage(t *testing.T) {
 
 	os.OSCustomizations.Hostname = "funky.name"
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.hostname", pipeline.Stages)
@@ -476,7 +476,7 @@ func TestHostnameIncludesHostnameStage(t *testing.T) {
 func TestHostnameDoesNotIncludeHostnameStage(t *testing.T) {
 	os := manifest.NewTestOS()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.hostname", pipeline.Stages)
@@ -487,7 +487,7 @@ func TestRpmlang(t *testing.T) {
 	os := manifest.NewTestOS()
 	os.OSCustomizations.BaseRPMOptions.InstallLangs = []string{"nl"}
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.rpm", pipeline.Stages)
@@ -500,7 +500,7 @@ func TestRpmlang(t *testing.T) {
 func TestRpmKeys(t *testing.T) {
 	os := manifest.NewTestOS()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st := findStage("org.osbuild.rpm", pipeline.Stages)
@@ -509,7 +509,7 @@ func TestRpmKeys(t *testing.T) {
 
 	os = manifest.NewTestOS()
 	os.OSCustomizations.BaseRPMOptions.RPMKeys = &osbuild.RPMKeys{BinPath: "chickens"}
-	pipeline, err = os.Serialize()
+	pipeline, err = os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	st = findStage("org.osbuild.rpm", pipeline.Stages)
@@ -546,7 +546,7 @@ func TestAddInlineOS(t *testing.T) {
 		"tree:///etc/system-fips", // from FIPS = true
 	}
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	assert.NoError(t, err)
 
 	destinationPaths := collectCopyDestinationPaths(pipeline.Stages)
@@ -983,7 +983,7 @@ func TestOSPipelineSystemdBootFixBLS(t *testing.T) {
 	})
 	os.PartitionTable = makeSystemdBootPartitionTable()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	require.NoError(t, err)
 
 	st := findStage("org.osbuild.fix-bls", pipeline.Stages)
@@ -1002,7 +1002,7 @@ func TestOSPipelineSystemdBootFixBLSXBootLDR(t *testing.T) {
 	})
 	os.PartitionTable = makeSystemdBootPartitionTableWithXBootLDR()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	require.NoError(t, err)
 
 	st := findStage("org.osbuild.fix-bls", pipeline.Stages)
@@ -1018,7 +1018,7 @@ func TestOSPipelineFixBLSPrefixSeparateBoot(t *testing.T) {
 	os := manifest.NewTestOS()
 	os.PartitionTable = testdisk.MakeFakePartitionTable("/", "/boot")
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	require.NoError(t, err)
 
 	st := findStage("org.osbuild.fix-bls", pipeline.Stages)
@@ -1032,7 +1032,7 @@ func TestOSPipelineFixBLSPrefixNoSeparateBoot(t *testing.T) {
 	os := manifest.NewTestOS()
 	os.PartitionTable = testdisk.MakeFakePartitionTable("/")
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	require.NoError(t, err)
 
 	st := findStage("org.osbuild.fix-bls", pipeline.Stages)
@@ -1048,7 +1048,7 @@ func TestOSPipelineSystemdBootKernelInstallEnv(t *testing.T) {
 	})
 	os.PartitionTable = makeSystemdBootPartitionTable()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	require.NoError(t, err)
 
 	rpmStages := findStages("org.osbuild.rpm", pipeline.Stages)
@@ -1067,7 +1067,7 @@ func TestOSPipelineSystemdBootKernelInstallEnvXBootLDR(t *testing.T) {
 	})
 	os.PartitionTable = makeSystemdBootPartitionTableWithXBootLDR()
 
-	pipeline, err := os.Serialize()
+	pipeline, err := os.SerializeWithMockedTransactions()
 	require.NoError(t, err)
 
 	rpmStages := findStages("org.osbuild.rpm", pipeline.Stages)

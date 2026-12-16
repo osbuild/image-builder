@@ -62,7 +62,7 @@ func NewOSTreeCommitServer(buildPipeline Build,
 	return p
 }
 
-func (p *OSTreeCommitServer) getPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
+func (p *OSTreeCommitServer) GetPackageSetChain(Distro) ([]rpmmd.PackageSet, error) {
 	// FIXME: container package is defined here
 	packages := []string{"nginx"}
 	return []rpmmd.PackageSet{
@@ -74,7 +74,7 @@ func (p *OSTreeCommitServer) getPackageSetChain(Distro) ([]rpmmd.PackageSet, err
 	}, nil
 }
 
-func (p *OSTreeCommitServer) getBuildPackages(Distro) ([]string, error) {
+func (p *OSTreeCommitServer) GetBuildPackages(Distro) ([]string, error) {
 	packages := []string{
 		"rpm",
 		"rpm-ostree",
@@ -82,14 +82,14 @@ func (p *OSTreeCommitServer) getBuildPackages(Distro) ([]string, error) {
 	return packages, nil
 }
 
-func (p *OSTreeCommitServer) getPackageSpecs() rpmmd.PackageList {
+func (p *OSTreeCommitServer) GetPackageSpecs() rpmmd.PackageList {
 	if p.depsolveResult == nil {
 		return nil
 	}
 	return p.depsolveResult.Transactions.AllPackages()
 }
 
-func (p *OSTreeCommitServer) serializeStart(inputs Inputs) error {
+func (p *OSTreeCommitServer) SerializeStart(inputs Inputs) error {
 	if p.depsolveResult != nil {
 		return errors.New("OSTreeCommitServer: double call to serializeStart()")
 	}
@@ -97,14 +97,14 @@ func (p *OSTreeCommitServer) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *OSTreeCommitServer) serializeEnd() {
+func (p *OSTreeCommitServer) SerializeEnd() {
 	if p.depsolveResult == nil {
 		panic("serializeEnd() call when serialization not in progress")
 	}
 	p.depsolveResult = nil
 }
 
-func (p *OSTreeCommitServer) serialize() (osbuild.Pipeline, error) {
+func (p *OSTreeCommitServer) Serialize() (osbuild.Pipeline, error) {
 	if p.depsolveResult == nil {
 		return osbuild.Pipeline{}, fmt.Errorf("OSTreeCommitServer: serialization not started")
 	}

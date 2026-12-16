@@ -141,7 +141,7 @@ func (p *BuildrootFromPackages) addDependent(dep Pipeline) {
 	man.addPipeline(dep)
 }
 
-func (p *BuildrootFromPackages) getPackageSetChain(distro Distro) ([]rpmmd.PackageSet, error) {
+func (p *BuildrootFromPackages) GetPackageSetChain(distro Distro) ([]rpmmd.PackageSet, error) {
 	// TODO: make the /usr/bin/cp dependency conditional
 	// TODO: make the /usr/bin/xz dependency conditional
 	policyPackage := fmt.Sprintf("selinux-policy-%s", p.selinuxPolicy)
@@ -168,7 +168,7 @@ func (p *BuildrootFromPackages) getPackageSetChain(distro Distro) ([]rpmmd.Packa
 	addPkgs(p.extraPackages...)
 
 	for _, pipeline := range p.dependents {
-		pipelineBuildPackages, err := pipeline.getBuildPackages(distro)
+		pipelineBuildPackages, err := pipeline.GetBuildPackages(distro)
 		if err != nil {
 			return nil, fmt.Errorf("cannot get build packages for %s: %w", distro, err)
 		}
@@ -184,14 +184,14 @@ func (p *BuildrootFromPackages) getPackageSetChain(distro Distro) ([]rpmmd.Packa
 	}, nil
 }
 
-func (p *BuildrootFromPackages) getPackageSpecs() rpmmd.PackageList {
+func (p *BuildrootFromPackages) GetPackageSpecs() rpmmd.PackageList {
 	if p.depsolveResult == nil {
 		return nil
 	}
 	return p.depsolveResult.Transactions.AllPackages()
 }
 
-func (p *BuildrootFromPackages) serializeStart(inputs Inputs) error {
+func (p *BuildrootFromPackages) SerializeStart(inputs Inputs) error {
 	if p.depsolveResult != nil {
 		return errors.New("BuildrootFromPackages: double call to serializeStart()")
 	}
@@ -199,14 +199,14 @@ func (p *BuildrootFromPackages) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *BuildrootFromPackages) serializeEnd() {
+func (p *BuildrootFromPackages) SerializeEnd() {
 	if p.depsolveResult == nil {
 		panic("serializeEnd() call when serialization not in progress")
 	}
 	p.depsolveResult = nil
 }
 
-func (p *BuildrootFromPackages) serialize() (osbuild.Pipeline, error) {
+func (p *BuildrootFromPackages) Serialize() (osbuild.Pipeline, error) {
 	if p.depsolveResult == nil {
 		return osbuild.Pipeline{}, fmt.Errorf("BuildrootFromPackages: serialization not started")
 	}
@@ -246,7 +246,7 @@ func (p *BuildrootFromPackages) serialize() (osbuild.Pipeline, error) {
 // packages found in the pipeline.
 func (p *BuildrootFromPackages) getSELinuxLabels() map[string]string {
 	labels := make(map[string]string)
-	for _, pkg := range p.getPackageSpecs() {
+	for _, pkg := range p.GetPackageSpecs() {
 		switch pkg.Name {
 		case "coreutils":
 			labels["/usr/bin/cp"] = "system_u:object_r:install_exec_t:s0"
@@ -315,15 +315,15 @@ func (p *BuildrootFromContainer) addDependent(dep Pipeline) {
 	man.addPipeline(dep)
 }
 
-func (p *BuildrootFromContainer) getContainerSources() []container.SourceSpec {
+func (p *BuildrootFromContainer) GetContainerSources() []container.SourceSpec {
 	return p.containers
 }
 
-func (p *BuildrootFromContainer) getContainerSpecs() []container.Spec {
+func (p *BuildrootFromContainer) GetContainerSpecs() []container.Spec {
 	return p.containerSpecs
 }
 
-func (p *BuildrootFromContainer) serializeStart(inputs Inputs) error {
+func (p *BuildrootFromContainer) SerializeStart(inputs Inputs) error {
 	if len(p.containerSpecs) > 0 {
 		return errors.New("BuildrootFromContainer: double call to serializeStart()")
 	}
@@ -331,7 +331,7 @@ func (p *BuildrootFromContainer) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *BuildrootFromContainer) serializeEnd() {
+func (p *BuildrootFromContainer) SerializeEnd() {
 	if len(p.containerSpecs) == 0 {
 		panic("serializeEnd() call when serialization not in progress")
 	}
@@ -353,7 +353,7 @@ func (p *BuildrootFromContainer) getSELinuxLabels() map[string]string {
 	return labels
 }
 
-func (p *BuildrootFromContainer) serialize() (osbuild.Pipeline, error) {
+func (p *BuildrootFromContainer) Serialize() (osbuild.Pipeline, error) {
 	if len(p.containerSpecs) == 0 {
 		return osbuild.Pipeline{}, fmt.Errorf("BuildrootFromContainer: serialization not started")
 	}

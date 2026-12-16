@@ -59,7 +59,7 @@ func NewVagrant(buildPipeline Build, imgPipeline FilePipeline, provider osbuild.
 	return p
 }
 
-func (p *Vagrant) serialize() (osbuild.Pipeline, error) {
+func (p *Vagrant) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -107,7 +107,7 @@ func (p *Vagrant) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *Vagrant) getBuildPackages(Distro) ([]string, error) {
+func (p *Vagrant) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"qemu-img"}, nil
 }
 

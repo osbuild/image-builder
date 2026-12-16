@@ -22,14 +22,14 @@ func TestUKIStrategy(t *testing.T) {
 			uki := NewUKI(os.BuildPipeline(), nil)
 			uki.KernelName = "kernel"
 			uki.Strategy = strategy
-			_, err := uki.getPackageSetChain(DISTRO_NULL)
+			_, err := uki.GetPackageSetChain(DISTRO_NULL)
 			require.NoError(t, err)
-			err = uki.serializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{{{
+			err = uki.SerializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{{{
 				Name: "kernel", Repo: &rpmmd.RepoConfig{Id: "repo"}, Checksum: rpmmd.Checksum{Type: "sha256", Value: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
 			}}}}})
 			require.NoError(t, err)
-			defer uki.serializeEnd()
-			pipeline, err := uki.serialize()
+			defer uki.SerializeEnd()
+			pipeline, err := uki.Serialize()
 			require.NoError(t, err)
 			require.Len(t, pipeline.Stages, 3)
 			assert.Equal(t, "org.osbuild.mkdir", pipeline.Stages[0].Type)
@@ -37,7 +37,7 @@ func TestUKIStrategy(t *testing.T) {
 			copyOptions := pipeline.Stages[1].Options.(*osbuild.CopyStageOptions)
 			require.Len(t, copyOptions.Paths, 2)
 			assert.Equal(t, "tree:///etc/kernel/entry-token", copyOptions.Paths[1].To)
-			assert.Contains(t, uki.getInline(), "ffffffffffffffffffffffffffffffff\n")
+			assert.Contains(t, uki.GetInline(), "ffffffffffffffffffffffffffffffff\n")
 			assert.Equal(t, "org.osbuild.rpm", pipeline.Stages[2].Type)
 			rpmOptions := pipeline.Stages[2].Options.(*osbuild.RPMStageOptions)
 			assert.Equal(t, "/boot", rpmOptions.KernelInstallEnv.BootRoot)
@@ -55,9 +55,9 @@ func TestUKIStrategy(t *testing.T) {
 	uki := NewUKI(os.BuildPipeline(), nil)
 	uki.KernelName = "kernel"
 	uki.Strategy = "unknown"
-	_, err := uki.getPackageSetChain(DISTRO_NULL)
+	_, err := uki.GetPackageSetChain(DISTRO_NULL)
 	require.ErrorContains(t, err, `unsupported UKI strategy "unknown"`)
-	err = uki.serializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{rpmmd.PackageList{{Name: "kernel"}}}}})
+	err = uki.SerializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{rpmmd.PackageList{{Name: "kernel"}}}}})
 	require.ErrorContains(t, err, `unsupported UKI strategy "unknown"`)
 }
 
@@ -75,33 +75,33 @@ func TestUKIKernelSelectionAndRelease(t *testing.T) {
 	uki.KernelVersion = os.OSCustomizations.KernelVersion
 	os.UKISource = uki
 
-	sets, err := uki.getPackageSetChain(DISTRO_NULL)
+	sets, err := uki.GetPackageSetChain(DISTRO_NULL)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"custom-kernel-7.3"}, sets[0].Include)
-	osSets, err := os.getPackageSetChain(DISTRO_NULL)
+	osSets, err := os.GetPackageSetChain(DISTRO_NULL)
 	require.NoError(t, err)
 	for _, set := range osSets {
 		assert.NotContains(t, set.Include, "custom-kernel-7.3")
 	}
 
-	err = uki.serializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{{{
+	err = uki.SerializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{{{
 		Name: "custom-kernel", Version: "7.3.0", Release: "65.fc46", Arch: "aarch64",
 	}}}}})
 	require.NoError(t, err)
-	t.Cleanup(uki.serializeEnd)
-	err = os.serializeStart(Inputs{})
+	t.Cleanup(uki.SerializeEnd)
+	err = os.SerializeStart(Inputs{})
 	require.NoError(t, err, "the kernel need not be installed in the OS transaction")
-	t.Cleanup(os.serializeEnd)
+	t.Cleanup(os.SerializeEnd)
 	assert.Equal(t, "7.3.0-65.fc46.aarch64", os.KernelVersion())
 
-	osPipeline, err := os.serialize()
+	osPipeline, err := os.Serialize()
 	require.NoError(t, err)
 	for _, stage := range osPipeline.Stages {
 		assert.NotEqual(t, "org.osbuild.kernel-modules.copy", stage.Type)
 	}
 
 	os.CopyUKIModules = true
-	osPipeline, err = os.serialize()
+	osPipeline, err = os.Serialize()
 	require.NoError(t, err)
 	var moduleCopy *osbuild.Stage
 	for _, stage := range osPipeline.Stages {
@@ -114,7 +114,7 @@ func TestUKIKernelSelectionAndRelease(t *testing.T) {
 	assert.Equal(t, osbuild.NewKernelModulesCopyStage("7.3.0-65.fc46.aarch64", "uki"), moduleCopy)
 
 	raw := NewRawImage(os.BuildPipeline(), os, DiskCustomizations{PartitioningTool: osbuild.PTSgdisk})
-	pipeline, err := raw.serialize()
+	pipeline, err := raw.Serialize()
 	require.NoError(t, err)
 	var copies []osbuild.CopyStagePath
 	for _, stage := range pipeline.Stages {
@@ -131,6 +131,6 @@ func TestUKIMissingResolvedKernel(t *testing.T) {
 	os := NewTestOS()
 	uki := NewUKI(os.BuildPipeline(), nil)
 	uki.KernelName = "custom-kernel"
-	err := uki.serializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{{{Name: "other"}}}}})
+	err := uki.SerializeStart(Inputs{Depsolved: depsolvednf.DepsolveResult{Transactions: depsolvednf.TransactionList{{{Name: "other"}}}}})
 	require.ErrorContains(t, err, `package "custom-kernel" not found`)
 }

@@ -48,7 +48,7 @@ func (p *FilePrep) SetFilename(filename string) {
 	p.filename = filename
 }
 
-func (p *FilePrep) serialize() (osbuild.Pipeline, error) {
+func (p *FilePrep) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -87,7 +87,7 @@ func (p *FilePrep) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *FilePrep) getBuildPackages(Distro) ([]string, error) {
+func (p *FilePrep) GetBuildPackages(Distro) ([]string, error) {
 	return nil, nil
 }
 
@@ -124,7 +124,7 @@ func (p *CopyFile) SetFilename(filename string) {
 	p.filename = filename
 }
 
-func (p *CopyFile) serialize() (osbuild.Pipeline, error) {
+func (p *CopyFile) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -145,7 +145,7 @@ func (p *CopyFile) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *CopyFile) getBuildPackages(Distro) ([]string, error) {
+func (p *CopyFile) GetBuildPackages(Distro) ([]string, error) {
 	return nil, nil
 }
 

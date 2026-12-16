@@ -36,7 +36,7 @@ func NewXZ(buildPipeline Build, imgPipeline FilePipeline, name string) *XZ {
 	return p
 }
 
-func (p *XZ) serialize() (osbuild.Pipeline, error) {
+func (p *XZ) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -50,7 +50,7 @@ func (p *XZ) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *XZ) getBuildPackages(Distro) ([]string, error) {
+func (p *XZ) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"xz"}, nil
 }
 

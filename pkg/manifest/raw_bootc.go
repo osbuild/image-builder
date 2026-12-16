@@ -91,18 +91,18 @@ func NewRawBootcImage(buildPipeline Build, containers []container.SourceSpec, pl
 	return p
 }
 
-func (p *RawBootcImage) getContainerSources() []container.SourceSpec {
+func (p *RawBootcImage) GetContainerSources() []container.SourceSpec {
 	var sources []container.SourceSpec
 
 	sources = append(sources, p.containers...)
 	return append(sources, p.PayloadContainers...)
 }
 
-func (p *RawBootcImage) getContainerSpecs() []container.Spec {
+func (p *RawBootcImage) GetContainerSpecs() []container.Spec {
 	return p.containerSpecs
 }
 
-func (p *RawBootcImage) serializeStart(inputs Inputs) error {
+func (p *RawBootcImage) SerializeStart(inputs Inputs) error {
 	if len(p.containerSpecs) > 0 {
 		return errors.New("RawBootcImage: double call to serializeStart()")
 	}
@@ -110,7 +110,7 @@ func (p *RawBootcImage) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *RawBootcImage) serializeEnd() {
+func (p *RawBootcImage) SerializeEnd() {
 	if len(p.containerSpecs) == 0 {
 		panic("serializeEnd() call when serialization not in progress")
 	}
@@ -150,7 +150,7 @@ func buildHomedirPaths(users []users.User) []osbuild.MkdirStagePath {
 	}
 }
 
-func (p *RawBootcImage) serialize() (osbuild.Pipeline, error) {
+func (p *RawBootcImage) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -549,7 +549,7 @@ func (p *RawBootcImage) genMountpointSELinuxStages() ([]*osbuild.Stage, error) {
 
 	return stages, nil
 }
-func (p *RawBootcImage) getInline() []string {
+func (p *RawBootcImage) GetInline() []string {
 	return p.inlineData
 }
 

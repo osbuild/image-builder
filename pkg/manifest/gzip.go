@@ -36,7 +36,7 @@ func NewGzip(buildPipeline Build, imgPipeline FilePipeline, name string) *Gzip {
 	return p
 }
 
-func (p *Gzip) serialize() (osbuild.Pipeline, error) {
+func (p *Gzip) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -50,7 +50,7 @@ func (p *Gzip) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *Gzip) getBuildPackages(Distro) ([]string, error) {
+func (p *Gzip) GetBuildPackages(Distro) ([]string, error) {
 	return []string{"gzip"}, nil
 }
 

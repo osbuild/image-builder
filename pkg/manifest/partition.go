@@ -42,7 +42,7 @@ func (p *PartitionImage) SetFilename(filename string) {
 	p.filename = filename
 }
 
-func (p *PartitionImage) serialize() (osbuild.Pipeline, error) {
+func (p *PartitionImage) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -79,7 +79,7 @@ func (p *PartitionImage) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *PartitionImage) getBuildPackages(Distro) ([]string, error) {
+func (p *PartitionImage) GetBuildPackages(Distro) ([]string, error) {
 	return nil, nil
 }
 

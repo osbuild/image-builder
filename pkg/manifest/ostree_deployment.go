@@ -129,7 +129,7 @@ func NewOSTreeContainerDeployment(buildPipeline Build,
 	return p
 }
 
-func (p *OSTreeDeployment) getBuildPackages(Distro) ([]string, error) {
+func (p *OSTreeDeployment) GetBuildPackages(Distro) ([]string, error) {
 	packages := []string{
 		"rpm-ostree",
 	}
@@ -141,14 +141,14 @@ func (p *OSTreeDeployment) getBuildPackages(Distro) ([]string, error) {
 	return packages, nil
 }
 
-func (p *OSTreeDeployment) getOSTreeCommits() []ostree.CommitSpec {
+func (p *OSTreeDeployment) GetOSTreeCommits() []ostree.CommitSpec {
 	if p.ostreeSpec == nil {
 		return []ostree.CommitSpec{}
 	}
 	return []ostree.CommitSpec{*p.ostreeSpec}
 }
 
-func (p *OSTreeDeployment) getOSTreeCommitSources() []ostree.SourceSpec {
+func (p *OSTreeDeployment) GetOSTreeCommitSources() []ostree.SourceSpec {
 	if p.commitSource == nil {
 		return []ostree.SourceSpec{}
 	}
@@ -157,14 +157,14 @@ func (p *OSTreeDeployment) getOSTreeCommitSources() []ostree.SourceSpec {
 	}
 }
 
-func (p *OSTreeDeployment) getContainerSpecs() []container.Spec {
+func (p *OSTreeDeployment) GetContainerSpecs() []container.Spec {
 	if p.containerSpec == nil {
 		return []container.Spec{}
 	}
 	return []container.Spec{*p.containerSpec}
 }
 
-func (p *OSTreeDeployment) getContainerSources() []container.SourceSpec {
+func (p *OSTreeDeployment) GetContainerSources() []container.SourceSpec {
 	if p.containerSource == nil {
 		return []container.SourceSpec{}
 	}
@@ -173,7 +173,7 @@ func (p *OSTreeDeployment) getContainerSources() []container.SourceSpec {
 	}
 }
 
-func (p *OSTreeDeployment) serializeStart(inputs Inputs) error {
+func (p *OSTreeDeployment) SerializeStart(inputs Inputs) error {
 	if p.ostreeSpec != nil || p.containerSpec != nil {
 		return errors.New("OSTreeDeployment: double call to serializeStart()")
 	}
@@ -192,7 +192,7 @@ func (p *OSTreeDeployment) serializeStart(inputs Inputs) error {
 	return nil
 }
 
-func (p *OSTreeDeployment) serializeEnd() {
+func (p *OSTreeDeployment) SerializeEnd() {
 	switch {
 	case p.ostreeSpec == nil && p.containerSpec == nil:
 		panic("serializeEnd() call when serialization not in progress")
@@ -280,7 +280,7 @@ func (p *OSTreeDeployment) doOSTreeContainerSpec(pipeline *osbuild.Pipeline, rep
 	return ref
 }
 
-func (p *OSTreeDeployment) serialize() (osbuild.Pipeline, error) {
+func (p *OSTreeDeployment) Serialize() (osbuild.Pipeline, error) {
 	switch {
 	case p.ostreeSpec == nil && p.containerSpec == nil:
 		return osbuild.Pipeline{}, fmt.Errorf("serialization not started")
@@ -517,7 +517,7 @@ func (p *OSTreeDeployment) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *OSTreeDeployment) getInline() []string {
+func (p *OSTreeDeployment) GetInline() []string {
 	return p.inlineData
 }
 

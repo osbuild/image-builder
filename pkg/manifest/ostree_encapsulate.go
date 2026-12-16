@@ -30,7 +30,7 @@ func (p *OSTreeEncapsulate) SetFilename(filename string) {
 	p.filename = filename
 }
 
-func (p *OSTreeEncapsulate) serialize() (osbuild.Pipeline, error) {
+func (p *OSTreeEncapsulate) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -45,7 +45,7 @@ func (p *OSTreeEncapsulate) serialize() (osbuild.Pipeline, error) {
 	return pipeline, nil
 }
 
-func (p *OSTreeEncapsulate) getBuildPackages(Distro) ([]string, error) {
+func (p *OSTreeEncapsulate) GetBuildPackages(Distro) ([]string, error) {
 	return []string{
 		"rpm-ostree",
 		"python3-pyyaml",

@@ -28,14 +28,14 @@ func NewOSTreeCommit(buildPipeline Build, treePipeline *OS, ref string) *OSTreeC
 	return p
 }
 
-func (p *OSTreeCommit) getBuildPackages(Distro) ([]string, error) {
+func (p *OSTreeCommit) GetBuildPackages(Distro) ([]string, error) {
 	packages := []string{
 		"rpm-ostree",
 	}
 	return packages, nil
 }
 
-func (p *OSTreeCommit) serialize() (osbuild.Pipeline, error) {
+func (p *OSTreeCommit) Serialize() (osbuild.Pipeline, error) {
 	pipeline, err := p.Base.serialize()
 	if err != nil {
 		return osbuild.Pipeline{}, err
@@ -48,7 +48,7 @@ func (p *OSTreeCommit) serialize() (osbuild.Pipeline, error) {
 	pipeline.AddStage(osbuild.NewOSTreeInitStage(&osbuild.OSTreeInitStageOptions{Path: "/repo"}))
 
 	var parentID string
-	treeCommits := p.treePipeline.getOSTreeCommits()
+	treeCommits := p.treePipeline.GetOSTreeCommits()
 	if len(treeCommits) > 0 {
 		if len(treeCommits) > 1 {
 			return osbuild.Pipeline{}, fmt.Errorf("multiple ostree commit specs found; this is a programming error")
