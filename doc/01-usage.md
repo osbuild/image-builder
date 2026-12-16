@@ -592,7 +592,7 @@ The output format can be changed with `--format`. Available formats are `text` (
 
 #### `bootc-variant`
 
-When building or generating a manifest from a bootable container, the `--bootc-variant` flag selects a deployment variant. If the selected variant provides a `disk.yaml` or `iso.yaml`, that configuration is used; otherwise `image-builder` falls back to the container's default configuration.
+When building or generating a manifest from a bootable container, the `--bootc-variant` flag selects a deployment variant. For each configuration file, `image-builder` checks the selected variant first and falls back to the container's default if the file is absent.
 
 ```console
 $ sudo image-builder build --bootc-ref quay.io/fedora/fedora-bootc:latest --bootc-variant btrfs qcow2
@@ -606,7 +606,7 @@ $ image-builder bootc inspect --ref quay.io/fedora/fedora-bootc:latest --variant
 # ... yaml output ...
 ```
 
-Container publishers can add variants by placing configuration files under `/usr/lib/image-builder/bootc/variant.d/<name>/` in the container image. Each variant directory may contain a `disk.yaml` and/or `iso.yaml`.
+Container publishers can add variants by placing configuration files under `/usr/lib/image-builder/bootc/variant.d/<name>/` in the container image. Each variant directory may contain `disk.yaml`, `iso.yaml`, `extras.yaml`, and an embedded `blueprint.json` or `blueprint.toml`. An explicit `--blueprint` replaces the entire embedded blueprint.
 
 ## `image-builder version`
 
