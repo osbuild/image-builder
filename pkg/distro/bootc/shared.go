@@ -73,20 +73,38 @@ func PlatformFor(archStr, uefiVendor string) *platform.Data {
 }
 
 func GetDistroAndRunner(osRelease osinfo.OSRelease) (manifest.Distro, runner.Runner, error) {
-	switch osRelease.ID {
+	d, r, err := distroAndRunnerForID(osRelease.ID, osRelease.VersionID)
+	if err != nil || r != nil {
+		return d, r, err
+	}
+
+	// Derivatives may use a different VERSION_ID format from their parents.
+	// Try each compatible runner in order, preserving the generic fallback.
+	for _, id := range osRelease.IDLike {
+		d, r, err := distroAndRunnerForID(id, osRelease.VersionID)
+		if err == nil && r != nil {
+			return d, r, nil
+		}
+	}
+	olog.Printf("Unknown distro %s, using default runner", osRelease.ID)
+	return manifest.DISTRO_NULL, &runner.Linux{}, nil
+}
+
+func distroAndRunnerForID(id, versionID string) (manifest.Distro, runner.Runner, error) {
+	switch id {
 	case "fedora":
-		version, err := strconv.ParseUint(osRelease.VersionID, 10, 64)
+		version, err := strconv.ParseUint(versionID, 10, 64)
 		if err != nil {
-			return manifest.DISTRO_NULL, nil, fmt.Errorf("cannot parse Fedora version (%s): %w", osRelease.VersionID, err)
+			return manifest.DISTRO_NULL, nil, fmt.Errorf("cannot parse Fedora version (%s): %w", versionID, err)
 		}
 
 		return manifest.DISTRO_FEDORA, &runner.Fedora{
 			Version: version,
 		}, nil
 	case "centos":
-		version, err := strconv.ParseUint(osRelease.VersionID, 10, 64)
+		version, err := strconv.ParseUint(versionID, 10, 64)
 		if err != nil {
-			return manifest.DISTRO_NULL, nil, fmt.Errorf("cannot parse CentOS version (%s): %w", osRelease.VersionID, err)
+			return manifest.DISTRO_NULL, nil, fmt.Errorf("cannot parse CentOS version (%s): %w", versionID, err)
 		}
 		r := &runner.CentOS{
 			Version: version,
@@ -104,10 +122,10 @@ func GetDistroAndRunner(osRelease osinfo.OSRelease) (manifest.Distro, runner.Run
 		}
 
 	case "ol":
-		versionParts := strings.Split(osRelease.VersionID, ".")
+		versionParts := strings.Split(versionID, ".")
 		// We only use versionParts[0], but check osRelease is valid for safety
 		if len(versionParts) < 2 {
-			return manifest.DISTRO_NULL, nil, fmt.Errorf("invalid Oracle Linux version format: %s", osRelease.VersionID)
+			return manifest.DISTRO_NULL, nil, fmt.Errorf("invalid Oracle Linux version format: %s", versionID)
 		}
 		major, err := strconv.ParseUint(versionParts[0], 10, 64)
 		if err != nil {
@@ -129,9 +147,9 @@ func GetDistroAndRunner(osRelease osinfo.OSRelease) (manifest.Distro, runner.Run
 		}
 
 	case "rhel":
-		versionParts := strings.Split(osRelease.VersionID, ".")
+		versionParts := strings.Split(versionID, ".")
 		if len(versionParts) != 2 {
-			return manifest.DISTRO_NULL, nil, fmt.Errorf("invalid RHEL version format: %s", osRelease.VersionID)
+			return manifest.DISTRO_NULL, nil, fmt.Errorf("invalid RHEL version format: %s", versionID)
 		}
 		major, err := strconv.ParseUint(versionParts[0], 10, 64)
 		if err != nil {
@@ -158,8 +176,7 @@ func GetDistroAndRunner(osRelease osinfo.OSRelease) (manifest.Distro, runner.Run
 		}
 	}
 
-	olog.Printf("Unknown distro %s, using default runner", osRelease.ID)
-	return manifest.DISTRO_NULL, &runner.Linux{}, nil
+	return manifest.DISTRO_NULL, nil, nil
 }
 
 func NeedsRHELLoraxTemplates(si osinfo.OSRelease) bool {
