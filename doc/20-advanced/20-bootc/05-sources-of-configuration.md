@@ -281,9 +281,9 @@ partition_table:
 
 ### `blueprint.json` / `blueprint.toml`
 
-A JSON or TOML file containing blueprint customizations to apply when building an image from the container. The canonical location is `/usr/lib/image-builder/bootc/blueprint.json` (or `blueprint.toml`). Only the `customizations` section of the blueprint is used; fields like `packages` do not apply to bootc images since the package set comes from the container itself.
+A container can provide a default blueprint at `/usr/lib/image-builder/bootc/blueprint.json` or `/usr/lib/image-builder/bootc/blueprint.toml`. When you omit `--blueprint`, `image-builder` uses the selected variant's blueprint if available and otherwise falls back to the container's default blueprint. The same validation rules and supported options apply as for an external blueprint.
 
-This allows containers to ship default customizations (users, kernel arguments, services, firewall rules, etc.) so that images built from the container are configured correctly without requiring the end-user to supply a separate blueprint.
+Passing `--blueprint` replaces the entire embedded blueprint, including any disk or filesystem customizations. You can pass an empty TOML file or a JSON file containing `{}` to disable the embedded blueprint. Separate configuration files such as `disk.yaml` still apply.
 
 Example `blueprint.json`:
 

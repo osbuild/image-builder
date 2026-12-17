@@ -209,6 +209,10 @@ func (t *bootcImageType) checkOptions(bp *blueprint.Blueprint) ([]string, error)
 }
 
 func (t *bootcImageType) Manifest(bp *blueprint.Blueprint, options distro.ImageOptions, repos []rpmmd.RepoConfig, seedp *int64) (*manifest.Manifest, []string, error) {
+	// A non-nil blueprint, even an empty one, replaces the embedded blueprint.
+	if bp == nil {
+		bp = t.arch.distro.(*BootcDistro).EmbeddedBlueprint()
+	}
 	validationWarnings, err := t.checkOptions(bp)
 	if err != nil {
 		return nil, nil, err
@@ -1120,12 +1124,6 @@ func (t *bootcImageType) genPartitionTable(customizations *blueprint.Customizati
 
 	isUKI := bd.unifiedKernel && !bd.containerType.IsAboot()
 
-	// the user's own customizations, before the embedded ones are applied
-	userBootCust := slices.ContainsFunc(fsCust, func(fs blueprint.FilesystemCustomization) bool {
-		return fs.Mountpoint == "/boot"
-	})
-	userDiskCust := diskCust != nil
-
 	// Unified kernels and aboot payloads do not use a separate /boot, even *if*
 	// the root filesystem is btrfs or lvm. Otherwise use the default policy.
 	if bd.unifiedKernel || bd.containerType.IsAboot() {
@@ -1147,17 +1145,6 @@ func (t *bootcImageType) genPartitionTable(customizations *blueprint.Customizati
 				mnt, ok := p.Payload.(disk.Mountable)
 				return ok && mnt.GetMountpoint() == "/boot"
 			})
-		}
-	}
-
-	// Embedded disk customization applies if there was no local customization
-	if fsCust == nil && diskCust == nil && bd.sourceInfo != nil && bd.sourceInfo.ImageCustomization != nil {
-		imageCustomizations := bd.sourceInfo.ImageCustomization
-
-		fsCust = imageCustomizations.GetFilesystems()
-		diskCust, err = imageCustomizations.GetPartitioning()
-		if err != nil {
-			return nil, fmt.Errorf("error reading disk customizations: %w", err)
 		}
 	}
 
@@ -1183,9 +1170,12 @@ func (t *bootcImageType) genPartitionTable(customizations *blueprint.Customizati
 		}
 	}
 
-	// A disk customization builds a new partition table, so any /boot in it
-	// was asked for by the user.
-	if isUKI && (userBootCust || (userDiskCust && partitionTable.FindMountable("/boot") != nil)) {
+	// Only reject /boot when requested by the selected blueprint. A partition
+	// table supplied by the container in disk.yaml may already include it.
+	bootCust := slices.ContainsFunc(fsCust, func(fs blueprint.FilesystemCustomization) bool {
+		return fs.Mountpoint == "/boot"
+	})
+	if isUKI && (bootCust || (diskCust != nil && partitionTable.FindMountable("/boot") != nil)) {
 		return nil, fmt.Errorf("a /boot partition is not supported for bootc containers with a unified kernel (UKI): the UKI is installed into the ESP")
 	}
 

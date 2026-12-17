@@ -75,14 +75,14 @@ type ExtrasInfo struct {
 }
 
 type Info struct {
-	OSRelease          OSRelease `yaml:"os_release"`
-	UEFIVendor         string    `yaml:"uefi_vendor"`
-	SELinuxPolicy      string    `yaml:"selinux_policy"`
-	ImageCustomization *blueprint.Customizations
-	KernelInfo         *KernelInfo `yaml:"kernel_info"`
-	InitrdModules      []string    `yaml:"initrd_modules"`
-	ISOInfo            ISOInfo     `yaml:"iso_info"`
-	ExtrasInfo         ExtrasInfo  `yaml:"extras_info"`
+	OSRelease     OSRelease `yaml:"os_release"`
+	UEFIVendor    string    `yaml:"uefi_vendor"`
+	SELinuxPolicy string    `yaml:"selinux_policy"`
+	Blueprint     *blueprint.Blueprint
+	KernelInfo    *KernelInfo `yaml:"kernel_info"`
+	InitrdModules []string    `yaml:"initrd_modules"`
+	ISOInfo       ISOInfo     `yaml:"iso_info"`
+	ExtrasInfo    ExtrasInfo  `yaml:"extras_info"`
 
 	MountConfiguration *osbuild.MountConfiguration
 	PartitionTable     *disk.PartitionTable
@@ -196,7 +196,7 @@ func readSelinuxPolicy(fsys fs.FS) (string, error) {
 	return policy, nil
 }
 
-func readImageCustomization(fsys fs.FS, prefix, variant string) (*blueprint.Customizations, error) {
+func readBlueprint(fsys fs.FS, prefix, variant string) (*blueprint.Blueprint, error) {
 	searchDirs := []string{prefix}
 	if variant != "" {
 		searchDirs = []string{
@@ -214,7 +214,7 @@ func readImageCustomization(fsys fs.FS, prefix, variant string) (*blueprint.Cust
 				}
 				return nil, err
 			}
-			return config.Customizations, nil
+			return config, nil
 		}
 	}
 
@@ -444,7 +444,7 @@ func Load(fsys fs.FS, variant string) (*Info, error) {
 		return nil, fmt.Errorf("variant %q not found", variant)
 	}
 
-	customization, err := readImageCustomization(fsys, prefix, variant)
+	bp, err := readBlueprint(fsys, prefix, variant)
 	if err != nil {
 		return nil, err
 	}
@@ -520,7 +520,7 @@ func Load(fsys fs.FS, variant string) (*Info, error) {
 
 		UEFIVendor:           vendor,
 		SELinuxPolicy:        selinuxPolicy,
-		ImageCustomization:   customization,
+		Blueprint:            bp,
 		KernelInfo:           kernelInfo,
 		MountConfiguration:   mc,
 		PartitionTable:       pt,
