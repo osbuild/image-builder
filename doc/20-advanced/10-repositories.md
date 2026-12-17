@@ -82,6 +82,18 @@ $ sudo image-builder build --distro fedora-45 --extra-repo https://some/base/url
 
 When combining either `force-repo` or `extra-repo` with the `force-repo-dir` argument the built in repositories refer to those given with `force-repo-dir`.
 
+### Using dnf repository configuration files
+
+You can use `--force-repo` or `--extra-repo` with a dnf repo config file by
+using the `dnf:` scheme like this:
+  `--force-repo=dnf:///usr/share/dnf5/repos.d/fedora.repo`
+
+This uses the following fields from the repo file for depsolving:
+name, baseurl, metalink, mirrorlist, enable, gpgcheck, gpgkey, repo_gpgcheck
+
+The configuration urls support dnf variable substitution via osbuild's
+depsolver in osbuild release v200 and later.
+
 ## Blueprints
 
 Repositories can be configured through blueprints. When repositories are configured through blueprints they are not used during the build of an artifact: they are only configured inside the built artifact.
