@@ -1,6 +1,7 @@
 package main
 
 var (
+	ManifestForISO  = manifestForISO
 	CanChownInPath  = canChownInPath
 	SetupBibRootCmd = setupBibRootCmd
 	HandleAWSFlags  = handleAWSFlags

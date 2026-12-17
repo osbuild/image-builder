@@ -63,7 +63,8 @@ type ManifestConfig struct {
 	// use librepo ad the rpm downlaod backend
 	UseLibrepo bool
 
-	Repos []rpmmd.RepoConfig
+	ImageType string
+	Repos     []rpmmd.RepoConfig
 }
 
 func manifestForLegacyISO(imgref, buildImgref, rootFs, rpmCacheRoot string, config *blueprint.Blueprint, useLibrepo bool, cntArch arch.Arch, imageType string, forceRepos []string) ([]byte, error) {
@@ -147,16 +148,6 @@ func manifestForLegacyISO(imgref, buildImgref, rootFs, rpmCacheRoot string, conf
 		if err != nil {
 			return nil, err
 		}
-	} else {
-		var err error
-		repoReg, err := reporegistry.New(nil, []fs.FS{repos.FS})
-		if err != nil {
-			return nil, err
-		}
-		repoConfigs, err = repoReg.ReposByImageTypeName(fmt.Sprintf("%s-%s", sourceinfo.OSRelease.ID, sourceinfo.OSRelease.VersionID), cntArch.String(), imageType)
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	// This is needed just for RHEL and RHSM in most cases, but let's run it every time in case
@@ -179,6 +170,7 @@ func manifestForLegacyISO(imgref, buildImgref, rootFs, rpmCacheRoot string, conf
 		BuildSourceInfo: buildSourceinfo,
 		RootFSType:      rootfsType,
 		UseLibrepo:      useLibrepo,
+		ImageType:       imageType,
 		Repos:           repoConfigs,
 	}
 
@@ -264,6 +256,19 @@ func manifestForISO(c *ManifestConfig, rng *rand.Rand) (*manifest.Manifest, erro
 	distroYAML, id, err := defs.NewDistroYAMLFrom(defs.BuiltinLoader(), c.SourceInfo)
 	if err != nil {
 		return nil, err
+	}
+
+	// Use the same ID_LIKE fallback for the repositories and installer packages.
+	repoConfigs := c.Repos
+	if repoConfigs == nil {
+		repoReg, err := reporegistry.New(nil, []fs.FS{repos.FS})
+		if err != nil {
+			return nil, err
+		}
+		repoConfigs, err = repoReg.ReposByImageTypeName(id.String(), c.Architecture.String(), c.ImageType)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// Each distro's imagetype.yaml has a bootc-rpm-installer section used for the
@@ -398,6 +403,6 @@ func manifestForISO(c *ManifestConfig, rng *rand.Rand) (*manifest.Manifest, erro
 	}
 	mf.Distro = foundDistro
 
-	_, err = img.InstantiateManifest(&mf, c.Repos, foundRunner, rng)
+	_, err = img.InstantiateManifest(&mf, repoConfigs, foundRunner, rng)
 	return &mf, err
 }

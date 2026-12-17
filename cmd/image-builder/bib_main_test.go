@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"math/rand"
 	"os"
 	"strings"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/osbuild/image-builder/pkg/arch"
+	"github.com/osbuild/image-builder/pkg/bib/osinfo"
 	"github.com/osbuild/image-builder/pkg/cloud"
 	"github.com/osbuild/image-builder/pkg/cloud/awscloud"
 
@@ -232,4 +234,26 @@ func TestHandleAWSFlags(t *testing.T) {
 		assert.Equal(t, 1, fau.checkCalls)
 		assert.Equal(t, tc.expectedOpts, fau.opts)
 	}
+}
+
+func TestLegacyISOReposIDLike(t *testing.T) {
+	cfg := &main.ManifestConfig{
+		Imgref:       "localhost/bluefin",
+		Architecture: arch.ARCH_X86_64,
+		ImageType:    "anaconda-iso",
+		RootFSType:   "ext4",
+		SourceInfo: &osinfo.Info{OSRelease: osinfo.OSRelease{
+			ID: "bluefin", IDLike: []string{"unknown", "fedora"}, VersionID: "45", Name: "Bluefin",
+		}},
+	}
+	mf, err := main.ManifestForISO(cfg, rand.New(rand.NewSource(1)))
+	require.NoError(t, err)
+	chains, err := mf.GetPackageSetChains()
+	require.NoError(t, err)
+	require.NotEmpty(t, chains["build"])
+	repos := chains["build"][0].Repositories
+	require.NotEmpty(t, repos)
+	assert.Contains(t, repos[0].Metalink, "repo=fedora-45")
+	require.NotNil(t, repos[0].CheckGPG)
+	assert.True(t, *repos[0].CheckGPG)
 }
