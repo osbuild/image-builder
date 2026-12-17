@@ -97,3 +97,86 @@ func TestRepoConfigUnmarshalSad(t *testing.T) {
 		})
 	}
 }
+
+func TestParseDNFConfig(t *testing.T) {
+	testCases := []struct {
+		name          string
+		ini           string
+		expectedRepos []rpmmd.RepoConfig
+		expectedErr   string
+	}{
+		{
+			name: "one-baseurl",
+			ini: `[fedora]
+			name=Fedora
+			baseurl=https://example.com/`,
+			expectedRepos: []rpmmd.RepoConfig{{
+				Name:     "Fedora",
+				BaseURLs: []string{"https://example.com/"},
+			}},
+		},
+		{
+			name: "two-baseurls",
+			ini: `[fedora]
+			name=Fedora
+			enabled=1
+			baseurl=https://example.com/1, https://example.com/2`,
+			expectedRepos: []rpmmd.RepoConfig{{
+				Name:     "Fedora",
+				Enabled:  common.ToPtr(true),
+				BaseURLs: []string{"https://example.com/1", "https://example.com/2"},
+			}},
+		},
+		{
+			name: "metalink",
+			ini: `[fedora]
+			name=Fedora
+			enabled=1
+			metalink=https://example.com/`,
+			expectedRepos: []rpmmd.RepoConfig{{
+				Name:     "Fedora",
+				Enabled:  common.ToPtr(true),
+				Metalink: "https://example.com/",
+			}},
+		},
+		{
+			name: "mirrorlist",
+			ini: `[fedora]
+			name=Fedora
+			enabled=1
+			mirrorlist=https://example.com/`,
+			expectedRepos: []rpmmd.RepoConfig{{
+				Name:       "Fedora",
+				Enabled:    common.ToPtr(true),
+				MirrorList: "https://example.com/",
+			}},
+		},
+		{
+			name: "gpgkeys",
+			ini: `[fedora]
+			name=Fedora
+			enabled=1
+			mirrorlist=https://example.com/
+			gpgcheck=1
+			gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-$releasever-$basearch`,
+			expectedRepos: []rpmmd.RepoConfig{{
+				Name:       "Fedora",
+				Enabled:    common.ToPtr(true),
+				CheckGPG:   common.ToPtr(true),
+				MirrorList: "https://example.com/",
+				GPGKeys:    []string{"file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-$releasever-$basearch"},
+			}},
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			repos, err := rpmmd.ParseDNFConfig([]byte(tc.ini))
+			if tc.expectedErr == "" {
+				require.NoError(t, err)
+				assert.Equal(t, tc.expectedRepos, repos)
+			} else {
+				require.ErrorContains(t, err, tc.expectedErr)
+			}
+		})
+	}
+}

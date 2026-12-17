@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+	"gopkg.in/ini.v1"
 
 	"github.com/osbuild/image-builder/internal/common"
 )
@@ -71,19 +72,19 @@ type RepoConfig struct {
 	// For example, it is not required in osbuild-depsolve-dnf, but it is a required
 	// field for creating a repo file in `/etc/yum.repos.d/`
 	Id             string   `json:"id,omitempty"`
-	Name           string   `json:"name,omitempty"`
-	BaseURLs       []string `json:"baseurls,omitempty"`
-	Metalink       string   `json:"metalink,omitempty"`
-	MirrorList     string   `json:"mirrorlist,omitempty"`
-	GPGKeys        []string `json:"gpgkeys,omitempty"`
-	CheckGPG       *bool    `json:"check_gpg,omitempty"`
-	CheckRepoGPG   *bool    `json:"check_repo_gpg,omitempty"`
+	Name           string   `json:"name,omitempty" ini:"name,omitempty"`
+	BaseURLs       []string `json:"baseurls,omitempty" ini:"baseurl,omitempty"`
+	Metalink       string   `json:"metalink,omitempty" ini:"metalink,omitempty"`
+	MirrorList     string   `json:"mirrorlist,omitempty" ini:"mirrorlist,omitempty"`
+	GPGKeys        []string `json:"gpgkeys,omitempty" ini:"gpgkey,omitempty"`
+	CheckGPG       *bool    `json:"check_gpg,omitempty" ini:"gpgcheck,omitempty"`
+	CheckRepoGPG   *bool    `json:"check_repo_gpg,omitempty" ini:"repo_gpgcheck,omitempty"`
 	Priority       *int     `json:"priority,omitempty"`
 	IgnoreSSL      *bool    `json:"ignore_ssl,omitempty"`
 	MetadataExpire string   `json:"metadata_expire,omitempty"`
 	ModuleHotfixes *bool    `json:"module_hotfixes,omitempty"`
 	RHSM           bool     `json:"rhsm,omitempty"`
-	Enabled        *bool    `json:"enabled,omitempty"`
+	Enabled        *bool    `json:"enabled,omitempty" ini:"enabled,omitempty"`
 	ImageTypeTags  []string `json:"image_type_tags,omitempty"`
 	PackageSets    []string `json:"package_sets,omitempty"`
 
@@ -182,4 +183,45 @@ func (repo Repository) RepoConfig() RepoConfig {
 		ImageTypeTags:  repo.ImageTypeTags,
 		PackageSets:    repo.PackageSets,
 	}
+}
+
+// LoadDNFRepoConfig reads RepoConfig values from a DNF repo file
+// More than one RepoConfig can be returned from a single file
+// It only supports the name, baseurl, metalink, and mirrorlist fields
+func LoadDNFRepoConfigs(filename string) ([]RepoConfig, error) {
+	config, err := os.ReadFile(filename)
+	if err != nil {
+		if pErr, ok := err.(*os.PathError); ok {
+			if pErr.Err.Error() == "no such file or directory" {
+				return nil, nil
+			}
+		}
+		return nil, fmt.Errorf("failed to open the repo file: %w", err)
+	}
+
+	return ParseDNFConfig(config)
+}
+
+// parse the raw dnf config data into RepoConfig structs
+func ParseDNFConfig(config []byte) ([]RepoConfig, error) {
+	cfg, err := ini.Load(config)
+	if err != nil {
+		return nil, err
+	}
+
+	repos := make([]RepoConfig, 0)
+	// Iterate the sections
+	for _, s := range cfg.Sections() {
+		if s.Name() == "" || s.Name() == ini.DefaultSection {
+			continue
+		}
+
+		var repo RepoConfig
+		if err := s.MapTo(&repo); err != nil {
+			panic(err)
+		}
+		repos = append(repos, repo)
+	}
+
+	return repos, nil
 }

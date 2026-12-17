@@ -346,6 +346,18 @@ a fedora-45 repository url and try to build a centos-9 image type and
 the system will happily try its best (and most likely fail). Use with
 caution.
 
+### Using dnf repository configuration files
+
+You can use `--force-repo` and `--extra-repo` with a dnf repo config file by
+using the `dnf:` scheme like this:
+  `--force-repo=dnf:///usr/share/dnf5/repos.d/fedora.repo`
+
+This uses the following fields from the repo file for depsolving:
+name, baseurl, metalink, mirrorlist, enable, gpgcheck, gpgkey, repo_gpgcheck
+
+The configuration urls support dnf variable substitution via osbuild's
+depsolver in osbuild release v200 and later.
+
 ## Subscriptions
 
 When executing `image-builder` via `podman`, subscription information is
