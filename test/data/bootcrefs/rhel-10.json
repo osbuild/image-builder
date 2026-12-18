@@ -1,6 +1,6 @@
 {
   "x86_64": {
-    "ref": "registry.redhat.io/rhel10/rhel-bootc:latest",
+    "ref": "quay.io/osbuild/mirror/rhel10/rhel-bootc:20261217",
     "derived_refs": {
       "vhd": "quay.io/redhat-services-prod/insights-management-tenant/image-builder-bootc-foundry/rhel-10-azure:latest"
     }
