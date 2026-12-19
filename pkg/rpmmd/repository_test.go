@@ -67,6 +67,19 @@ func TestRepoConfigUnmarshalHappy(t *testing.T) {
 	}
 }
 
+func TestLoadRepositoryPriority(t *testing.T) {
+	configs, err := rpmmd.LoadRepositoriesFromReader(strings.NewReader(`
+x86_64:
+  - name: preferred
+    priority: 10
+  - name: default
+`))
+	require.NoError(t, err)
+	require.Len(t, configs["x86_64"], 2)
+	assert.Equal(t, common.ToPtr(10), configs["x86_64"][0].Priority)
+	assert.Nil(t, configs["x86_64"][1].Priority)
+}
+
 func TestRepoConfigUnmarshalSad(t *testing.T) {
 	testCases := []struct {
 		name        string
