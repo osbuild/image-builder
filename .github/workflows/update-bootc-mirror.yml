@@ -1,0 +1,79 @@
+name: Update bootc mirror refs
+
+# Bump pinned quay.io mirror refs (destination in tools/mirrors.json) from one
+# :YYYYMMDD tag to a newer mirror snapshot. This does not move
+# registry.redhat.io images to quay.io.
+#
+# Same schutzbot-on-main PR pattern as update-osbuild and update-rpm-snapshot.
+# workflow_dispatch: mirror.yml after "Mirror external images" on main (pin = that
+# day's UTC tag), Actions UI (optional pin / open_pr), or gh workflow run from
+# mirror.yml jobs targeting other repositories.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pin:
+        description: >-
+          Mirror date tag (YYYYMMDD). Empty = newest tag on
+          quay.io/osbuild/mirror/<arch>/<name>.
+        required: false
+        type: string
+      open_pr:
+        description: Open a pull request with the updated mirror refs
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  update-and-push:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.SCHUTZBOT_GITHUB_ACCESS_TOKEN }}
+    steps:
+      - name: Clone
+        run: |
+          git clone --depth=1 --branch main https://github.com/$GITHUB_REPOSITORY ./src
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y skopeo jq
+
+      - name: User config
+        working-directory: ./src
+        run: |
+          git config user.name "schutzbot"
+          git config user.email "schutzbot@gmail.com"
+
+      - name: Update bootc mirror refs
+        working-directory: ./src
+        env:
+          QUAY_USER: ${{ secrets.QUAY_USER }}
+          QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+          MIRROR_PIN: ${{ inputs.pin }}
+        # script also creates github_pr_body.txt
+        run: |
+          if [[ -n "$MIRROR_PIN" ]]; then
+            ./tools/update-bootc-mirror-refs.sh "$MIRROR_PIN"
+          else
+            ./tools/update-bootc-mirror-refs.sh
+          fi
+
+      - name: Show diff (dry run)
+        if: ${{ !inputs.open_pr }}
+        working-directory: ./src
+        run: git diff --stat && git diff
+
+      - name: Open pull request
+        if: ${{ inputs.open_pr }}
+        working-directory: ./src
+        run: |
+          if git diff --exit-code; then echo "No changes"; exit 0; fi
+          branch="bootc-mirror-$(date -I)"
+          git checkout -b "${branch}"
+          git commit -am "test: bump rhel-bootc bootcref to mirror snapshot"
+          remote="https://oauth2:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git push -f "${remote}" "${branch}"
+          gh pr create \
+            --title "test: bump rhel-bootc bootcref to mirror snapshot" \
+            --body-file "github_pr_body.txt" \
+            --base main \
+            --head "${branch}"
