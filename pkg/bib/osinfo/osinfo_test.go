@@ -161,17 +161,18 @@ func TestLoadInfo(t *testing.T) {
 			assert.Equal(t, c.platformID, info.OSRelease.PlatformID)
 			assert.Equal(t, c.variantID, info.OSRelease.VariantID)
 			if c.custType != "" {
-				assert.NotNil(t, info.ImageCustomization)
-				assert.NotNil(t, info.ImageCustomization.Disk)
-				assert.NotEmpty(t, info.ImageCustomization.Disk.Partitions)
-				part := info.ImageCustomization.Disk.Partitions[0]
+				require.NotNil(t, info.Blueprint)
+				require.NotNil(t, info.Blueprint.Customizations)
+				assert.NotNil(t, info.Blueprint.Customizations.Disk)
+				assert.NotEmpty(t, info.Blueprint.Customizations.Disk.Partitions)
+				part := info.Blueprint.Customizations.Disk.Partitions[0]
 				assert.Equal(t, part.Label, "var")
 				assert.Equal(t, part.MinSize, uint64(3*1024*1024*1024))
 				assert.Equal(t, part.FSType, "ext4")
 				assert.Equal(t, part.Mountpoint, "/var")
 				// TODO: Validate part.PartType when it is fixed
 			} else {
-				assert.Nil(t, info.ImageCustomization)
+				assert.Nil(t, info.Blueprint)
 			}
 			if c.idLike == "" {
 				assert.Equal(t, len(info.OSRelease.IDLike), 0)
@@ -184,6 +185,7 @@ func TestLoadInfo(t *testing.T) {
 }
 
 var testCustomizationJSON = `{
+	"name": "Embedded",
 	"customizations": {
 		"disk": {
 			"partitions": [
@@ -209,10 +211,12 @@ func TestLoadInfoVariantCustomization(t *testing.T) {
 
 	info, err := Load(os.DirFS(root), "myvariant")
 	require.NoError(t, err)
-	require.NotNil(t, info.ImageCustomization)
-	require.NotNil(t, info.ImageCustomization.Disk)
-	require.NotEmpty(t, info.ImageCustomization.Disk.Partitions)
-	assert.Equal(t, "var", info.ImageCustomization.Disk.Partitions[0].Label)
+	require.NotNil(t, info.Blueprint)
+	assert.Equal(t, "Embedded", info.Blueprint.Name)
+	require.NotNil(t, info.Blueprint.Customizations)
+	require.NotNil(t, info.Blueprint.Customizations.Disk)
+	require.NotEmpty(t, info.Blueprint.Customizations.Disk.Partitions)
+	assert.Equal(t, "var", info.Blueprint.Customizations.Disk.Partitions[0].Label)
 }
 
 func TestLoadInfoVariantFallback(t *testing.T) {
@@ -229,10 +233,12 @@ func TestLoadInfoVariantFallback(t *testing.T) {
 
 	info, err := Load(os.DirFS(root), "myvariant")
 	require.NoError(t, err)
-	require.NotNil(t, info.ImageCustomization)
-	require.NotNil(t, info.ImageCustomization.Disk)
-	require.NotEmpty(t, info.ImageCustomization.Disk.Partitions)
-	assert.Equal(t, "var", info.ImageCustomization.Disk.Partitions[0].Label)
+	require.NotNil(t, info.Blueprint)
+	assert.Equal(t, "Embedded", info.Blueprint.Name)
+	require.NotNil(t, info.Blueprint.Customizations)
+	require.NotNil(t, info.Blueprint.Customizations.Disk)
+	require.NotEmpty(t, info.Blueprint.Customizations.Disk.Partitions)
+	assert.Equal(t, "var", info.Blueprint.Customizations.Disk.Partitions[0].Label)
 }
 
 func TestLoadInfoKernel(t *testing.T) {
