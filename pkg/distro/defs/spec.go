@@ -259,8 +259,29 @@ type ModprobeCommand struct {
 }
 
 type NetworkConfig struct {
-	Enabled    bool `yaml:"enabled,omitempty"`
+	// Enable or disable networking via /etc/sysconfig/network
+	Enabled bool `yaml:"enabled,omitempty"`
+	// Disable the zero configuration network suite via /etc/sysconfig/network
 	NoZeroConf bool `yaml:"no_zero_conf,omitempty"`
+	// Firewall configuration options
+	Firewall FirewallConfig `yaml:"firewall,omitempty"`
+}
+
+type FirewallConfig struct {
+	Ports            []string       `yaml:"ports,omitempty"`
+	EnabledServices  []string       `yaml:"enabled_services,omitempty"`
+	DisabledServices []string       `yaml:"disabled_services,omitempty"`
+	DefaultZone      string         `yaml:"default_zone,omitempty" yaml:"default_zone,omitempty"`
+	Zones            []FirewallZone `yaml:"zones,omitempty"` // TODO: consider changing to map[string][]string
+}
+
+func (c FirewallConfig) Unset() bool {
+	return len(c.Ports) == 0 && len(c.EnabledServices) == 0 && len(c.DisabledServices) == 0 && c.DefaultZone == "" && len(c.Zones) == 0
+}
+
+type FirewallZone struct {
+	Name    string   `yaml:"name,omitempty"`
+	Sources []string `yaml:"sources,omitempty"`
 }
 
 type CloudInitConfigs []CloudInit
@@ -519,6 +540,13 @@ func ImageSpecFrom(it *imageType) (ImageSpec, error) {
 			Network: NetworkConfig{
 				Enabled:    v(it.imageConfig.Sysconfig).Networking,
 				NoZeroConf: v(it.imageConfig.Sysconfig).NoZeroConf,
+				Firewall: FirewallConfig{
+					Ports:            slices.Clone(v(it.imageConfig.Firewall).Ports),
+					EnabledServices:  slices.Clone(v(it.imageConfig.Firewall).EnabledServices),
+					DisabledServices: slices.Clone(v(it.imageConfig.Firewall).DisabledServices),
+					DefaultZone:      v(it.imageConfig.Firewall).DefaultZone,
+					Zones:            cloneFirwallZones(v(it.imageConfig.Firewall).Zones),
+				},
 			},
 			CloudInit: convertCloudInitConfigs(it.imageConfig.CloudInit),
 			Sshd: SshdConfig{
@@ -904,4 +932,19 @@ func clonePartitionTable(orig *disk.PartitionTable) (disk.PartitionTable, error)
 		return disk.PartitionTable{}, fmt.Errorf("disk.PartitionTable.Clone() returned nil")
 	}
 	return *clone, nil
+}
+
+func cloneFirwallZones(orig []osbuild.FirewallZone) []FirewallZone {
+	if len(orig) == 0 {
+		return nil
+	}
+
+	configs := make([]FirewallZone, len(orig))
+	for idx, options := range orig {
+		configs[idx] = FirewallZone{
+			Name:    options.Name,
+			Sources: slices.Clone(options.Sources),
+		}
+	}
+	return configs
 }
