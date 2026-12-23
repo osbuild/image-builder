@@ -22,6 +22,7 @@ type Repository struct {
 	GPGKey         string   `json:"gpgkey,omitempty"`
 	GPGKeys        []string `json:"gpgkeys,omitempty"`
 	CheckGPG       bool     `json:"check_gpg,omitempty"`
+	Priority       *int     `json:"priority,omitempty"`
 	IgnoreSSL      *bool    `json:"ignore_ssl,omitempty"`
 	RHSM           bool     `json:"rhsm,omitempty"`
 	ModuleHotfixes *bool    `json:"module_hotfixes,omitempty"`
@@ -175,6 +176,7 @@ func (repo Repository) RepoConfig() RepoConfig {
 		MirrorList:     repo.MirrorList,
 		GPGKeys:        keys,
 		CheckGPG:       &repo.CheckGPG,
+		Priority:       repo.Priority,
 		IgnoreSSL:      repo.IgnoreSSL,
 		RHSM:           repo.RHSM,
 		MetadataExpire: repo.MetadataExpire,
