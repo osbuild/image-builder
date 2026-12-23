@@ -27,3 +27,18 @@ jobs:
           QUAY_USER: ${{ secrets.QUAY_USER }}
           QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
         run: tools/mirror.sh
+
+  update-bootc-mirror:
+    needs: mirror
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger bootc mirror ref update
+        env:
+          GH_TOKEN: ${{ secrets.SCHUTZBOT_GITHUB_ACCESS_TOKEN }}
+        run: |
+          pin="$(date -u +%Y%m%d)"
+          gh workflow run update-bootc-mirror.yml \
+            --repo "${{ github.repository }}" \
+            -f "pin=${pin}" \
+            -f "open_pr=true"
