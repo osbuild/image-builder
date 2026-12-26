@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/osbuild/image-builder/data/repositories"
+	repos "github.com/osbuild/image-builder/data/repositories"
 	"github.com/osbuild/image-builder/pkg/reporegistry"
 	"github.com/osbuild/image-builder/pkg/rpmmd"
 )
@@ -36,6 +36,23 @@ func parseRepoURLs(repoURLs []string, what string) ([]rpmmd.RepoConfig, error) {
 		}
 		if baseURL.Scheme == "" {
 			return nil, fmt.Errorf(`scheme missing in %q, please prefix with e.g. file:// or https://`, repoURL)
+		}
+
+		if baseURL.Scheme == "dnf" {
+			// Try using path first
+			path := baseURL.Path
+			if path == "" {
+				path = baseURL.Host
+			}
+			if path == "" {
+				return nil, fmt.Errorf("dnf scheme '%s' is missing a path", path)
+			}
+			repos, err := rpmmd.LoadDNFRepoConfigs(path)
+			if err != nil {
+				return nil, fmt.Errorf("Cannot read dnf repo %s: %w", baseURL.Path, err)
+			}
+			repoConf = append(repoConf, repos...)
+			continue
 		}
 
 		// TODO: to support gpg checking we will need to add signing keys.
