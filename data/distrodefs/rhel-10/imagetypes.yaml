@@ -717,20 +717,6 @@
             - "console=ttyS0"
             - "earlyprintk=ttyS0"
             - "rootdelay=300"
-      "x86_64 specific kernel commandline for rhel-10.1":
-        when:
-          arch: "x86_64"
-          version_equal: "10.1"
-        shallow_merge:
-          kernel_options:
-            # common
-            - "ro"
-            - "nvme_core.io_timeout=240"
-            # x86
-            - "console=tty1"
-            - "console=ttyS0"
-            - "earlyprintk=ttyS0"
-            - "rootdelay=300"
       "x86_64 specific kernel commandline for rhel-10.0":
         when:
           arch: "x86_64"
@@ -754,17 +740,6 @@
           kernel_options:
             # common
             - "ro"
-            # aarch64
-            - "console=ttyAMA0"
-      "aarch64 specific kernel commandline for rhel-10.1":
-        when:
-          arch: "aarch64"
-          version_equal: "10.1"
-        shallow_merge:
-          kernel_options:
-            # common
-            - "ro"
-            - "nvme_core.io_timeout=240"
             # aarch64
             - "console=ttyAMA0"
       "aarch64 specific kernel commandline for rhel-10.0":
@@ -2313,9 +2288,9 @@ image_types:
       - *s390x_installer_platform
     platforms_override:
       conditions:
-        "RHEL 10.1+ adds FIPS menu":
+        "RHEL 10.2+ adds FIPS menu":
           when:
-            version_greater_or_equal: "10.1"
+            version_greater_or_equal: "10.2"
           override:
             - <<: *x86_64_installer_platform
               fips_menu: true
@@ -2942,9 +2917,9 @@ image_types:
       - *riscv64_installer_platform
     platforms_override:
       conditions:
-        "RHEL 10.1+ adds FIPS menu":
+        "RHEL 10.2+ adds FIPS menu":
           when:
-            version_greater_or_equal: "10.1"
+            version_greater_or_equal: "10.2"
           override:
             - <<: *x86_64_installer_platform
               fips_menu: true
