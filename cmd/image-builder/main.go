@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -430,7 +431,7 @@ func getImage(cmd *cobra.Command, imageType string) (*imagefilter.Result, error)
 		if imageType == "anaconda-iso" || imageType == "iso" {
 			return nil, fmt.Errorf(`image type bootc %q is not supported with image-builder, please consider switching to "bootc-installer" or use bootc-image-builder`, imageType)
 		}
-		bootcInfo, err := bootc.ResolveBootcInfo(bootcRef, bootcVariant)
+		bootcInfo, err := bootcResolveInfo(bootcRef, bootcVariant)
 		if err != nil {
 			return nil, err
 		}
@@ -654,6 +655,9 @@ func generateManifest(pbar progress.ProgressBar, cmd *cobra.Command, args []stri
 	bp, err := blueprintload.Load(blueprintPath)
 	if err != nil {
 		return manifestgen.Result{}, err
+	}
+	if bd, ok := img.ImgType.Arch().Distro().(*defs.BootcDistro); ok && blueprintPath == "" {
+		bp = cmp.Or(bd.EmbeddedBlueprint(), bp)
 	}
 	partitioningMode, err := bp.Customizations.GetPartitioningMode()
 	if err != nil {

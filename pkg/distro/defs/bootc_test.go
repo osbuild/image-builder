@@ -1207,9 +1207,29 @@ func TestManifestGenerationBlueprintValidation(t *testing.T) {
 			}
 			if len(tc.warnings) > 0 {
 				assert.Equal(tc.warnings, warnings)
+				imgType.arch.distro.(*BootcDistro).sourceInfo.Blueprint = config
+				_, warnings, err = imgType.Manifest(nil, imageOptions, nil, common.ToPtr(int64(0)))
+				assert.NoError(err)
+				assert.Equal(tc.warnings, warnings)
 			}
 		})
 	}
+}
+
+func TestBootcExternalBlueprintReplacesEmbeddedDisk(t *testing.T) {
+	imgType := NewTestBootcImageType(t, "qcow2")
+	imgType.arch.distro.(*BootcDistro).sourceInfo.Blueprint = &blueprint.Blueprint{
+		Customizations: &blueprint.Customizations{
+			Disk: &blueprint.DiskCustomization{Type: "invalid"},
+		},
+	}
+
+	_, _, err := imgType.Manifest(nil, distro.ImageOptions{}, nil, nil)
+	require.ErrorContains(t, err, "unknown partition table type: invalid")
+
+	_, warnings, err := imgType.Manifest(&blueprint.Blueprint{}, distro.ImageOptions{}, nil, nil)
+	require.NoError(t, err)
+	assert.Empty(t, warnings)
 }
 
 func TestManifestGenerationTargetRef(t *testing.T) {
